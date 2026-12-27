@@ -25,6 +25,7 @@ cp dist/carte.html ../index.html
 
 - Satellite sans nuages : EOxCloudless, EOX IT Services GmbH (données Copernicus Sentinel modifiées, 2025), CC BY-NC-SA 4.0, usage non commercial.
 - Imagerie datée, températures, lumières nocturnes et points chauds : NASA GIBS / ESDIS.
+- Sources de chaleur habituelles : calculées sur un an de détections VIIRS de la NASA (scripts dans `source/heat/`).
 - Relief : Terrain Tiles (Mapzen, SRTM, GMTED2010, ETOPO1).
 - Plan et routes : EOX::Maps, données © OpenStreetMap.
 - Frontières et villes : Natural Earth.
