@@ -1,6 +1,6 @@
 const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');const fs=require('fs');
 (async()=>{const b=await chromium.launch({args:['--proxy-server='+process.env.HTTPS_PROXY]});const p=await(await b.newContext({viewport:{width:1300,height:800},ignoreHTTPSErrors:true})).newPage();let bad=0;const T=(l,o,x='')=>{if(!o)bad++;console.log(o?'ok ':'ECHEC',l,x)};p.on('pageerror',e=>T('erreur JS',0,e.message));
-await p.goto('file:///'+__dirname+'/../dist/carte.html');await p.evaluate(()=>{map.setView([25,49],6,{animate:false})});await p.check('[data-o=feux]');await p.waitForFunction(()=>heatPts.length>0,null,{timeout:30000});await p.waitForTimeout(2500);
+await p.goto('file://'+__dirname+'/../dist/carte.html');await p.evaluate(()=>{map.setView([25,49],6,{animate:false})});await p.check('[data-o=feux]');await p.waitForFunction(()=>heatPts.length>0,null,{timeout:30000});await p.waitForTimeout(2500);
 const c=()=>p.evaluate(()=>[0,1,2].map(k=>heatPts.filter(x=>x.k==k).length));const n=await c();console.log('inhabituelles/anormales/habituelles',n,await p.textContent('#hinfo'));
 const d=await p.evaluate(()=>U.date);const raw=['NOAA20','NOAA21'].reduce((s,x)=>s+JSON.parse(fs.readFileSync(`../heat/raw/${d}_${x}.json`)).filter(r=>r[0]>=11.5&&r[0]<37.5&&r[1]>=34&&r[1]<60).length,0);T('autant de points que le décodeur de référence',raw==n[0]+n[1]+n[2],raw);
 T('habituelles masquées',await p.evaluate(()=>overL.feux.getLayers().length==heatPts.filter(x=>x.k<2).length));await p.screenshot({path:'h1.png'});
