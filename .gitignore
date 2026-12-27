@@ -5,3 +5,5 @@ source/test/out.geojson
 source/heat/raw/
 source/heat/base_*.json
 __pycache__/
+source/test/*.geojson
+source/test/bad.json

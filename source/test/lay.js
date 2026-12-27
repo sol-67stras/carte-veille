@@ -1,0 +1,15 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');(async()=>{const b=await chromium.launch();const p=await(await b.newContext({viewport:{width:1300,height:800},acceptDownloads:true})).newPage();let bad=0;const T=(l,o,x='')=>{if(!o)bad++;console.log(o?'ok ':'ECHEC',l,x)};p.on('pageerror',e=>T('erreur JS',0,e.message));const ev=f=>p.evaluate(f);
+await p.goto('file://'+__dirname+'/../dist/carte.html');await p.waitForTimeout(500);
+await ev(()=>{add('point',[[15,44]],{name:'A',start:'2026-01-02',note:'n'});add('circle',[[16,45]],{radius:5e4});P.layers.unshift({id:'z',name:'Front été / nord',visible:true,opacity:.6});P.active='z';add('line',[[17,43],[18,44]]);add('polygon',[[17,43],[18,44],[18,45]]);add('azimuth',[[17,43],[18,44]])});
+const S=()=>ev(()=>JSON.stringify(P.entities.filter(e=>lay(e.layer).name=='Front été / nord').map(e=>({...e,id:0,layer:0}))));const a=await S();
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=exp]')]);await d.saveAs('l.geojson');T('nom du fichier',/^calque-Front-ete-nord-\d{4}/.test(d.suggestedFilename()),d.suggestedFilename());
+const j=JSON.parse(require('fs').readFileSync('l.geojson'));T('un seul calque exporté',j.features.length==3&&j.carte.layers.length==1);
+await p.click('#msg button');T('retiré',await ev(()=>P.layers.length==1&&P.entities.length==2));await p.reload();await p.waitForTimeout(500);
+const imp=async(id,f)=>{const[c]=await Promise.all([p.waitForEvent('filechooser'),p.click(id)]);await c.setFiles(f);await p.waitForTimeout(400)};
+await imp('#implayer','l.geojson');T('réimporté à l’identique, le reste intact',await S()==a&&await ev(()=>P.layers.length==2&&P.entities.length==5&&P.layers[0].opacity==.6));await p.screenshot({path:'l1.png'});
+await imp('#implayer','l.geojson');T('doublon renommé',await ev(()=>P.layers.some(l=>l.name=='Front été / nord (2)')&&P.entities.length==8));await p.click('#undo');T('annulable',await ev(()=>P.entities.length==5));
+await imp('#open','l.geojson');await p.click('[data-x="1"]');T('Ouvrir puis ajouter',await ev(()=>P.entities.length==8));await imp('#open','l.geojson');await p.click('[data-x="2"]');T('Ouvrir puis remplacer',await ev(()=>P.entities.length==3));
+await ev(()=>document.getElementById('new').click());await p.click('#dlg [data-y]');await imp('#implayer','l.geojson');T('calque vide de départ remplacé',await ev(()=>P.layers.length==1&&P.entities.length==3));
+require('fs').writeFileSync('ext.geojson',JSON.stringify({type:'FeatureCollection',features:[{type:'Feature',properties:{name:'x'},geometry:{type:'Point',coordinates:[45,20]}}]}));await imp('#implayer','ext.geojson');T('fichier d’un autre logiciel',await ev(()=>P.layers[0].name=='ext'&&P.entities.length==4));
+require('fs').writeFileSync('bad.json','zzz');await imp('#implayer','bad.json');T('fichier illisible sans dégât',await ev(()=>P.entities.length==4));
+console.log(bad?'ECHECS '+bad:'tout est bon');await b.close()})().catch(e=>{console.error(e);process.exit(1)})
