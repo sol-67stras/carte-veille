@@ -1,0 +1,4 @@
+source/dist/
+source/vendor/x_*/
+source/test/*.png
+source/test/out.geojson

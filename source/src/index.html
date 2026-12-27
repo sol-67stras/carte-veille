@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carte Arabie saoudite et Yémen</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>/*CSS*/</style></head><body>
+<header><h1>Carte Arabie saoudite et Yémen</h1><span id="save" role="status"></span>
+<button id="undo" title="Ctrl+Z">Annuler</button><button id="redo" title="Ctrl+Y">Rétablir</button>
+<button id="new">Nouveau</button><button id="open">Ouvrir…</button><button id="export" class="pri">Enregistrer</button><button id="help">Aide</button>
+<input type="file" id="file" accept=".geojson,.json" hidden></header>
+<aside>
+<section><h2>Mes calques</h2><div id="layers"></div><button id="addlayer" class="btn">Ajouter un calque</button></section>
+<section><h2>Fond de carte</h2><div id="bases"></div></section>
+<section><h2>Repères et anomalies</h2><div id="overs"></div></section>
+</aside>
+<nav id="rail" aria-label="Outils"></nav>
+<main><div id="map"></div><div id="bar" hidden></div><div id="props" hidden></div>
+<div id="swipe" hidden></div><div id="sdl" class="sd" hidden></div><div id="sdr" class="sd r" hidden></div><div id="leg" hidden></div><div id="zone" hidden></div><div id="msg" role="status" hidden></div></main>
+<footer><span>Position <b id="cll">–</b></span><span>MGRS <b id="cmg">–</b></span><span>Altitude <b id="cal">–</b></span><span>Zoom <b id="czm"></b></span></footer>
+<dialog id="dlg"></dialog>
+<script>/*LIBS*/</script>
+<script>const GEO=/*GEO*/,RELIEF="/*RELIEF*/",RB=/*RB*/,RAMP=/*RAMP*/;</script>
+<script>/*APP*/</script>
+</body></html>
