@@ -1,0 +1,1 @@
+Construire : extraire chaque vendor/NOM.tgz dans vendor/x_NOM.tgz/, puis python3 build.py -> dist/carte.html. Tests : cd test && node t.js. Coordonnees internes : [lat, lon]. Entites : start/end (AAAA-MM-JJ) prevus pour le film. prep.py regenere data/ depuis Natural Earth et Terrain Tiles.

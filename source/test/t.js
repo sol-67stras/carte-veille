@@ -1,0 +1,46 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+const fs=require('fs');(async()=>{
+const b=await chromium.launch({args:process.env.HTTPS_PROXY?['--proxy-server='+process.env.HTTPS_PROXY]:[]});
+const c=await b.newContext({viewport:{width:1400,height:860},ignoreHTTPSErrors:true,acceptDownloads:true});const p=await c.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message+(e.stack||'').slice(0,300)));
+let n=0,bad=0;const T=(l,ok,x='')=>{n++;if(!ok)bad++;console.log(ok?'ok ':'ECHEC',l,x)};
+await p.goto('file:///'+__dirname+'/../dist/carte.html');await p.waitForTimeout(5000);await p.screenshot({path:'1.png'});
+const ev=f=>p.evaluate(f), cl=async(x,y,o)=>{await p.mouse.move(x,y);await p.mouse.click(x,y,o);await p.waitForTimeout(80)}, t=k=>p.click(`#rail [data-t=${k}]`), N=()=>ev(()=>P.entities.length), L=()=>ev(()=>P.entities.at(-1));
+await t('point');await cl(700,500);T('point',await N()==1);
+await t('coord');for(const [s,a,o] of [['15.3694, 44.1910',15.3694,44.191],['15,3694 44,1910',15.3694,44.191],['15,3694, 44,1910',15.3694,44.191],['15,3694 ; 44,1910',15.3694,44.191],['15°22\'10"N 44°11\'28"E',15.36944,44.19111],['44°11\'28"E 15°22\'10"N',15.36944,44.19111],["N 15 E 44",15,44],['-5.5 40',-5.5,40],['38P MC 13174 99244',0,0]]){const r=await p.evaluate(s=>parseCoord(s),s);T('coord '+s,r&&(o==0||Math.abs(r[0]-a)<1e-4&&Math.abs(r[1]-o)<1e-4),JSON.stringify(r))}
+T('coord invalide',await ev(()=>parseCoord('abc')===null&&parseCoord('95, 200')===null));
+T('mgrs aller-retour',await ev(()=>{const r=parseCoord(toMgrs([15.3694,44.191]));return inv(r,[15.3694,44.191]).d<2}));
+await p.fill('#cin','15.3694, 44.1910');await p.fill('#cnm','Sanaa <b>x</b>');await p.click('[data-b=addc]');T('point par coordonnée',(await L()).coords[0][0]==15.3694);
+await t('line');await p.evaluate(()=>{ST.color='#1f5fae'});await cl(600,400);await cl(700,350);await p.mouse.move(800,420);await p.mouse.dblclick(800,420);await p.waitForTimeout(100);let e=await L();T('ligne 3 sommets',e.type=='line'&&e.coords.length==3,e.coords.length);
+await t('polygon');await p.evaluate(()=>{const f=document.querySelector('#bar [data-s=fill]');f.value='#2f8f3a';f.dispatchEvent(new Event('input',{bubbles:true}));const r=document.querySelector('#bar [data-s=tr]');r.value=70;r.dispatchEvent(new Event('input',{bubbles:true}))});
+await cl(500,450);await cl(620,440);await cl(640,560);await cl(520,570);await p.click('[data-b=fin]');e=await L();T('surface 4 sommets, couleur, transparence',e.type=='polygon'&&e.coords.length==4&&e.style.fill=='#2f8f3a'&&Math.abs(e.style.opacity-.3)<.01);
+await t('circle');await p.fill('[data-o=diam]','200');await cl(850,520);e=await L();T('cercle diamètre 200 km',e.type=='circle'&&e.radius==1e5);
+await p.fill('[data-o=diam]','');await cl(950,300);await cl(990,300);e=await L();T('cercle à la souris',e.type=='circle'&&e.radius>1000&&e.radius!=1e5,e.radius);
+await t('azimuth');await cl(900,600);await cl(1000,500);e=await L();const az=await p.evaluate(e=>inv(...e.coords).az,e);T('azimut entre deux points',e.type=='azimuth'&&az>30&&az<60,az);
+await p.click('[data-v=ang]');await p.fill('[data-o=ang]','90');await p.fill('[data-o=km]','300');await cl(760,620);e=await L();const q=await p.evaluate(e=>inv(...e.coords),e);T('azimut donné',Math.abs(q.az-90)<1e-6&&Math.abs(q.d-3e5)<.01,JSON.stringify(q));
+await t('measure');await cl(600,300);await cl(700,300);T('mesure 2 points',/km · azimut/.test(await p.textContent('#res')),await p.textContent('#res'));
+await p.click('[data-v=poly]');await cl(600,300);await cl(700,300);await p.mouse.dblclick(720,380);T('mesure polyligne',/km$/.test(await p.textContent('#res')),await p.textContent('#res'));
+await p.click('[data-v=surf]');await cl(600,300);await cl(700,300);await p.mouse.dblclick(700,380);T('mesure surface',/km²/.test(await p.textContent('#res')),await p.textContent('#res'));const n1=await N();await p.click('[data-b=keep]');T('garder la mesure',await N()==n1+1);
+T('distance Sanaa-Riyad ~1070 km',await ev(()=>Math.abs(inv([15.3694,44.191],[24.7136,46.6753]).d-1066000)<8000),await ev(()=>inv([15.3694,44.191],[24.7136,46.6753]).d));
+T('surface 1°x1° équateur',await ev(()=>Math.abs(area([[0,0],[0,1],[1,1],[1,0]]).a/1e6-12308.8)<1),await ev(()=>area([[0,0],[0,1],[1,1],[1,0]]).a/1e6));
+await t('select');await p.waitForTimeout(200);await cl(650,375);T('clic sur la ligne la sélectionne',await ev(()=>sel.size==1&&ent([...sel][0]).type=='line'));await p.screenshot({path:'2.png'});
+await cl(560,500,);T('clic sur surface',await ev(()=>sel.size==1&&ent([...sel][0]).type=='polygon'));
+await p.fill('[data-p=name]','Zone test');await p.press('[data-p=name]','Tab');T('nommer',await ev(()=>P.entities.some(e=>e.name=='Zone test')));
+const c0=await ev(()=>{const e=ent([...sel][0]);const q=map.latLngToContainerPoint(e.coords[0]),r=document.getElementById('map').getBoundingClientRect();return[q.x+r.left,q.y+r.top,e.coords[0]]});await p.mouse.move(c0[0],c0[1]);await p.mouse.down();await p.mouse.move(c0[0]-20,c0[1]-20,{steps:4});await p.mouse.up();await p.waitForTimeout(100);T('déplacer un sommet',await p.evaluate(c=>ent([...sel][0]).coords[0][0]!=c[0],c0[2]));
+await p.keyboard.down('Control');await cl(650,375);await p.keyboard.up('Control');T('ctrl+clic',await ev(()=>sel.size==2));
+let k=await N();await p.click('#props [data-p=del]');T('supprimer plusieurs',await N()==k-2);await p.click('#undo');T('annuler',await N()==k);
+await p.click('[data-b=zone]');await p.mouse.move(460,330);await p.mouse.down();await p.mouse.move(830,600,{steps:5});await p.mouse.up();await p.waitForTimeout(200);T('sélection par zone',await ev(()=>sel.size>=2&&!zone),await ev(()=>sel.size));
+await cl(1330,560);T('clic vide désélectionne',await ev(()=>sel.size==0));
+await p.click('#addlayer');await p.keyboard.type('Front nord');await p.keyboard.press('Enter');T('ajouter et renommer un calque',await ev(()=>P.layers.length==2&&lay(P.active).name=='Front nord'));
+await t('point');await cl(1050,400);await cl(1080,420);T('dessin dans le calque actif',await ev(()=>P.entities.at(-1).layer==P.active));
+await p.click('.lay:nth-child(2) [data-a=eye]');T('masquer un calque',await ev(()=>Object.keys(views).length==2));await p.click('.lay:nth-child(2) [data-a=eye]');
+k=await N();await p.click('.lay.on [data-a=bin]');await p.click('#dlg [data-y]');T('supprimer un calque',await ev(()=>P.layers.length==1)&&await N()==k-2);await p.click('#undo');
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('#export')]);await d.saveAs('out.geojson');const j=JSON.parse(fs.readFileSync('out.geojson'));T('enregistrer',j.features.length==k);
+const before=await ev(()=>JSON.stringify(P.entities.map(e=>[e.type,e.name,e.coords,e.style])));await p.click('#new');await p.click('#dlg [data-y]');T('nouveau',await N()==0);await p.setInputFiles('#file','out.geojson');await p.waitForTimeout(400);T('ouvrir : identique',await ev(()=>JSON.stringify(P.entities.map(e=>[e.type,e.name,e.coords,e.style])))==before);
+await p.reload();await p.waitForTimeout(1500);T('retrouvé après rechargement',await N()==k);
+T('nom échappé',await ev(()=>!document.querySelector('.lbl b')));
+await p.uncheck('[data-o=bord]');T('frontières masquées',await ev(()=>!overL.bord));await p.check('[data-o=bord]');T('frontières affichées',await ev(()=>!!overL.bord));
+await p.screenshot({path:'3.png'});
+if(process.argv[2]){for(const [k,z,ll] of [['s2',11,[15.35,44.2]],['jour',5.5,[20,46]],['hls',10,[15.35,44.2]],['temp',5.5,[20,46]],['nuit',6,[20,46]],['plan',8,[15.35,44.2]]]){const s=[];const f=r=>{if(/nasa|eox/.test(r.url()))s.push(r.status()+' '+(r.headers()['content-type']||''))};p.on('response',f);await p.evaluate(([k,z,ll])=>{map.setView(ll,z,{animate:false});U.overs.feux=k=='jour'?1:0;U.overs.routes=k=='s2'?1:0;setOver('feux');setOver('routes');U.base=k;U.cmp=k=='hls'||k=='nuit';setBase();viewUI()},[k,z,ll]);await p.waitForTimeout(12000);await p.screenshot({path:'b_'+k+'.png'});p.off('response',f);const h={};s.forEach(x=>h[x]=(h[x]||0)+1);console.log(k,JSON.stringify(h))}}
+await p.setViewportSize({width:390,height:800});await p.waitForTimeout(500);await p.screenshot({path:'m.png'});
+T('aucune erreur JavaScript',!errs.length,errs.join('|'));console.log(`${n-bad}/${n}`);await b.close()})().catch(e=>{console.error(e);process.exit(1)});

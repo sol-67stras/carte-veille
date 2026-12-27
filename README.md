@@ -1,1 +1,32 @@
 # carte-veille
+
+Carte interactive de l'Arabie saoudite et du Yémen : fonds de carte (relief, satellite, températures au sol, lumières nocturnes), repérage d'anomalies, dessin et mesures.
+
+Site : https://sol-67stras.github.io/carte-veille/
+
+Les dessins restent dans le navigateur de chaque visiteur. Ils ne sont ni envoyés, ni publiés ici.
+
+## Contenu du dépôt
+
+- `index.html` : la carte complète, en un seul fichier. C'est la page publiée par GitHub Pages.
+- `source/` : le code qui sert à la construire.
+
+## Mettre à jour la carte
+
+Ne modifiez pas `index.html` à la main. Depuis `source/` :
+
+```sh
+for f in vendor/*.tgz; do mkdir -p "vendor/x_$(basename "$f")"; tar xzf "$f" -C "vendor/x_$(basename "$f")"; done
+python3 build.py
+cp dist/carte.html ../index.html
+```
+
+## Sources et licences
+
+- Satellite sans nuages : EOxCloudless, EOX IT Services GmbH (données Copernicus Sentinel modifiées, 2025), CC BY-NC-SA 4.0, usage non commercial.
+- Imagerie datée, températures, lumières nocturnes et points chauds : NASA GIBS / ESDIS.
+- Sources de chaleur habituelles : calculées sur un an de détections VIIRS de la NASA (scripts dans `source/heat/`).
+- Relief : Terrain Tiles (Mapzen, SRTM, GMTED2010, ETOPO1).
+- Plan et routes : EOX::Maps, données © OpenStreetMap.
+- Frontières et villes : Natural Earth.
+- Bibliothèques : Leaflet, GeographicLib, mgrs et IBM Plex Sans. Leurs licences sont dans les archives de `source/vendor/`.
