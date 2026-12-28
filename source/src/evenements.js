@@ -38,7 +38,7 @@ function drawEv(){evG.clearLayers();if(!evF.vu)return;const gs=[];
   for(const g of gs){const es=[...g.es],fs=new Set(es.map(e=>EVT[e.type][1])),c=fs.size>1?'#17211f':FAM[[...fs][0]][1],et=es.some(e=>e.etabli=='confirme')?'confirme':es.some(e=>e.etabli=='probable')?'probable':'non',n=es.length;
     L.marker(g.ll,{pane:'evt',title:n>1?plur(n,'événement'):evTitle(es[0]),riseOnHover:true,icon:L.divIcon({className:'evm '+et,iconSize:[24,24],html:`<i style="--c:${c}"></i><b>${n>1?n:''}</b>`})}).on('click',v=>{if(tool!='select'||zone)return;L.DomEvent.stopPropagation(v);showEv(es,g.ll)}).addTo(evG)}}
 map.on('zoomend',drawEv);
-function card(e){const s=evSum([e]),r=[];
+function corps(e){const s=evSum([e]),r=[];
   r.push(`${fr(e.date)}${e.heure?` à ${e.heure} (heure du Yémen)`:''}`);if(e.titre)r.push(EVT[e.type][0]);
   if(s[2])r.push(`<b>${fSum(s)}</b>`);if(e.materiels!=null||e.materiel)r.push('Matériel : '+[e.materiels,esc(e.materiel)].filter(x=>x!=null&&x!=='').join(' '));
   r.push(...e.lieux.map(l=>`${esc(l.nom)||fLL([l.lat,l.lon])}${l.position=='ville'?' (centre de la localité)':''}${e.lieux.length>1&&l.attaques?` : ${plur(l.attaques,'attaque')}`:''}`));
@@ -46,7 +46,8 @@ function card(e){const s=evSum([e]),r=[];
   r.push('État : '+ETABLI[e.etabli].toLowerCase());
   for(const q of e.sources)r.push('Source : '+(q.lien?`<a href="${esc(q.lien)}" target="_blank" rel="noopener noreferrer">${esc(q.titre)||SRC[q.genre]}</a>`:({temoin:'témoin direct',tiers:'récit d’un tiers'}[q.genre]||SRC[q.genre])+(q.titre?', '+esc(q.titre):'')));
   if(e.note)r.push(`<span class="evn">${esc(e.note)}</span>`);
-  return`<div class="evc"><b>${esc(evTitle(e))}</b><br>${r.join('<br>')}<div class="row"><button class="btn" data-ed="${e.id}">Modifier</button><button class="btn bad" data-rm="${e.id}">Supprimer</button></div></div>`}
+  return`<b>${esc(evTitle(e))}</b><br>${r.join('<br>')}`}
+const card=e=>`<div class="evc">${corps(e)}<div class="row"><button class="btn" data-ed="${e.id}">Modifier</button><button class="btn bad" data-rm="${e.id}">Supprimer</button></div></div>`;
 function showEv(es,ll){const x=document.createElement('div');x.innerHTML=es.map(card).join('');
   x.onclick=v=>{const d=v.target.dataset;if(d.ed){map.closePopup();openEv(E.liste.find(e=>e.id==d.ed))}if(d.rm){map.closePopup();dropEv(d.rm)}};
   L.popup({maxWidth:300,minWidth:220,maxHeight:Math.max(160,map.getSize().y-120)}).setLatLng(ll).setContent(x).openOn(map)}

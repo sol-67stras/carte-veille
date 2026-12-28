@@ -19,7 +19,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Reprendre les relevés précédents
         run: |
-          if git ls-remote --exit-code --heads origin veille-donnees; then
+          # Si GitHub ne répond pas, la commande échoue et la tâche s'arrête : repartir de zéro effacerait les jours passés
+          deja=$(git ls-remote --heads origin veille-donnees)
+          if [ -n "$deja" ]; then
             git fetch --depth 1 origin veille-donnees
             git worktree add --detach ../donnees FETCH_HEAD
           else
