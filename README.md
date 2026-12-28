@@ -31,7 +31,7 @@ cp dist/carte.html ../index.html
 
 - **En direct** : la carte interroge FlyItalyADSB avec la clé gratuite de chaque visiteur, gardée dans son navigateur. Ne déposez jamais de clé ici.
 - **Jours passés et statistiques** : l'action « Trafic aérien » range chaque jour un résumé dans la branche `trafic-donnees` (format et limites dans `source/trafic/LICENCE-DONNEES.md`).
-- **Limite** : aucune source gratuite testée fin 2026 ne capte les avions autour de Djeddah, dans le sud de l'Arabie saoudite ni au Yémen. La carte hachure ces zones.
+- **Limite** : aucune source gratuite testée fin 2026 ne capte les avions autour de Djeddah, dans le sud de l'Arabie saoudite ni au Yémen. La carte hachure ces zones. Un trajet en pointillés est supposé, pas capté : il relie en ligne directe un avion perdu de vue puis retrouvé.
 
 Tests : `cd source/test && node avions.js DOSSIER`, avec une copie de la branche `trafic-donnees`.
 

@@ -14,12 +14,19 @@ let pas=0;await c.route('https://api.flyitalyadsb.com/**',r=>{const q=r.request(
 await p.goto('file://'+__dirname+'/../dist/carte.html');await p.waitForTimeout(1500);
 T('éteint au départ, aucune demande',await ev(()=>!V.on&&!avG.getLayers().length)&&!vus.length);
 await p.check('[data-v=on]');await p.waitForFunction(()=>jourD,null,{timeout:15000});
+T('toute la journée par défaut : des lignes, sans avion figé',await ev(()=>!avG.getLayers().length&&avT.getLayers().length>1000),await p.textContent('#avinfo'));
+T('trajets supposés : vitesse plausible, traversent l’Arabie',await ev(()=>jourD.sup.length>100&&jourD.sup.some(v=>v.p.some(c=>c[0]>26&&c[0]<29&&c[1]>41&&c[1]<44))&&jourD.sup.every(v=>{const a=v.p[0],b=v.p.at(-1),k=inv(a,b).d/(b[2]-a[2])*3.6;return k>540&&k<1160})));
+T('trajet supposé refusé si trop lent ou au sol',await ev(()=>{const v=(la,t,al)=>({cs:'X',p:[[la,45,t,al]]});return relie(v(20,0,300),v(25,2400,300))&&!relie(v(20,0,300),v(25,9000,300))&&!relie(v(20,0,-1),v(25,2400,300))&&!relie({...v(20,0,300),cs:''},v(25,2400,300))}));
+await p.waitForTimeout(500);await p.screenshot({path:'av0.png'});
+{const q=await ev(()=>{const v=jourD.filter(v=>v.p.length>1)[0],m=v.p[0];map.setView([m[0],m[1]],10,{animate:false});return 0});await p.waitForTimeout(500);await ev(()=>{const l=avT.getLayers().at(-1),c=l.getLatLngs()[0];l.fire('click',{latlng:c,originalEvent:{stopPropagation(){}}})});T('clic sur une ligne : fiche et ligne mise en avant',/Code OACI/.test(await p.textContent('.leaflet-popup-content'))&&await ev(()=>avT.getLayers().some(l=>l.options.weight==3.5)));await ev(()=>{map.closePopup();map.setView([20.5,46.5],5.5,{animate:false})})}
+await p.uncheck('[data-v=sup]');T('sans trajets supposés',await ev(()=>!avT.getLayers().some(l=>l.options.dashArray)));await p.check('[data-v=sup]');await p.click('[data-vt="0"]');
 T('jour passé : avions et trajectoires',await ev(()=>avG.getLayers().length>20&&avT.getLayers().length>20),await p.textContent('#avinfo'));
 T('zones sans récepteur : Djeddah et Yémen oui, Dammam non',await ev(()=>{const f=(la,lo)=>avA.getLayers()[0].getLatLngs().some(r=>L.latLngBounds(r[0]).pad(-.001).contains([la,lo]));return f(21.5,39.5)&&f(15.4,44.2)&&!f(26.4,49.8)}));
+T('Riyad signalé comme capté par moments',await ev(()=>avA.getLayers()[1].getLatLngs().some(r=>L.latLngBounds(r[0]).pad(-.001).contains([24.7,46.7]))));
 await p.waitForTimeout(500);await p.screenshot({path:'av1.png'});
 const h0=await p.textContent('#avh'),n0=await ev(()=>avG.getLayers().length);await ev(()=>{const r=document.querySelector('[data-v=min]');r.value=1300;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))});
 T('changer l’heure, jour suivant à Riyad',await p.textContent('#avh')!=h0&&/00:40|à 00:4/.test(await p.textContent('#avh')),h0+' → '+await p.textContent('#avh'));
-T('position exacte entre deux points',await ev(()=>{const v=jourD.find(v=>v.p.length>2&&v.p[1][2]-v.p[0][2]>600);V.min=Math.ceil(v.p[0][2]/60)+2;jourDraw();const T=V.min*60,k=(T-v.p[0][2])/(v.p[1][2]-v.p[0][2]),la=v.p[0][0]+k*(v.p[1][0]-v.p[0][0]);return avG.getLayers().some(l=>Math.abs(l.getLatLng().lat-la)<1e-9)}));
+T('position exacte entre deux points',await ev(()=>{const v=jourD.find(v=>v.p.length>2&&v.p[1][2]-v.p[0][2]>600&&v.p[1][3]>=0);V.min=Math.ceil(v.p[0][2]/60)+2;jourDraw();const T=V.min*60,k=(T-v.p[0][2])/(v.p[1][2]-v.p[0][2]),la=v.p[0][0]+k*(v.p[1][0]-v.p[0][0]);return avG.getLayers().some(l=>Math.abs(l.getLatLng().lat-la)<1e-9)}));
 await p.uncheck('[data-v=fil]');T('trajectoires masquées, avions gardés',await ev(()=>!avT.getLayers().length&&avG.getLayers().length>5));
 await p.check('[data-v=mil]');T('militaires seulement',await ev(()=>avG.getLayers().every(l=>l.options.fillColor==ACOL[1])),await p.textContent('#avinfo'));await p.uncheck('[data-v=mil]');await p.check('[data-v=fil]');
 // Clic réel sur un avion

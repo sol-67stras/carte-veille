@@ -1572,16 +1572,16 @@ jrUI();
 // En direct : API de FlyItalyADSB (CC BY-SA 4.0), avec la clé gratuite du visiteur, gardée dans son navigateur.
 // Jours passés et statistiques : branche « trafic-donnees » du dépôt, remplie chaque jour par source/trafic/collecte.py (adsb.lol, ODbL).
 const AVK=KEY+'-avions',AVD='https://raw.githubusercontent.com/sol-67stras/carte-veille/trafic-donnees/',AVI='https://api.flyitalyadsb.com/v2/';
-let V={on:0,mode:'jour',fil:1,mil:0,cle:'',jour:'',min:720};
+let V={on:0,mode:'jour',tout:1,sup:1,fil:1,mil:0,cle:'',jour:'',min:720};
 try{const v=JSON.parse(localStorage.getItem(AVK));if(v)for(const k in V)if(typeof v[k]==typeof V[k])V[k]=v[k]}catch{}
 if(!['direct','jour'].includes(V.mode))V.mode='jour';
 const vKeep=()=>{try{localStorage.setItem(AVK,JSON.stringify(V))}catch{}};
 const ACOL=['#1b55c9','#b3261e'],AVP='M0-9 1.500-3.500 9 1.500V3.500L1.500 1.500 1 6 3.500 8V9.200L0 8.200-3.500 9.200V8L-1 6-1.500 1.500-9 3.500V1.500L-1.500-3.500Z',avPath=new Path2D(AVP);
 // Même canevas que les sources de chaleur, pour que les deux calques restent cliquables ensemble
-const Avion=L.CircleMarker.extend({_updatePath(){const r=this._renderer,c=r._ctx,o=this.options;if(!r._drawing||this._empty())return;c.save();c.translate(this._point.x,this._point.y);c.rotate(o.cap*Math.PI/180);const z=Math.min(1.1,Math.max(.6,.6+(this._map.getZoom()-5)*.13));c.scale(z,z);c.fillStyle=o.fillColor;c.strokeStyle='#fff';c.lineWidth=2;c.lineJoin='round';c.stroke(avPath);c.fill(avPath);c.restore()}});
+const Avion=L.CircleMarker.extend({_updatePath(){const r=this._renderer,c=r._ctx,o=this.options;if(!r._drawing||this._empty())return;c.save();c.translate(this._point.x,this._point.y);c.rotate(o.cap*Math.PI/180);const z=Math.min(1.1,Math.max(.6,.6+(this._map.getZoom()-5)*.13));c.scale(z,z);c.lineJoin='round';if(o.sup){c.fillStyle='#fff';c.strokeStyle=o.fillColor;c.lineWidth=1.8;c.fill(avPath);c.stroke(avPath)}else{c.fillStyle=o.fillColor;c.strokeStyle='#fff';c.lineWidth=2;c.stroke(avPath);c.fill(avPath)}c.restore()}});
 const avG=L.layerGroup(),avT=L.layerGroup(),avA=L.layerGroup();
 pane('aveugle',240);const RAV=L.svg({pane:'aveugle',padding:.5});
-document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hach" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#3c4a47" fill-opacity=".10"/><path d="M0 0V9" stroke="#3c4a47" stroke-opacity=".45" stroke-width="2"/></pattern></defs></svg>');
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hach" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#3c4a47" fill-opacity=".10"/><path d="M0 0V9" stroke="#3c4a47" stroke-opacity=".45" stroke-width="2"/></pattern><pattern id="pointe" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.300" fill="#3c4a47" fill-opacity=".5"/><circle cx="6.500" cy="6.500" r="1.300" fill="#fff" fill-opacity=".45"/></pattern></defs></svg>');
 const ftm=a=>a===-1?'au sol':nf(Math.round(a*30.48/10)*10)+' m',kmh=k=>nf(k*1.852)+' km/h';
 // Riyad et Sanaa : UTC+3 toute l'année. Les fichiers sont découpés en jours UTC.
 const loc=ms=>{const d=new Date(ms+108e5).toISOString();return{j:d.slice(0,10),h:d.slice(11,16)}},j0=j=>Date.parse(j+'T00:00:00Z');
@@ -1589,20 +1589,21 @@ let avInfo='',avS=null,avSP=null,avSel=null,avRun=0;const say=t=>{avInfo=t;if($(
 const getJ=async u=>{const r=await fetch(u);if(!r.ok)throw Object.assign(Error('http'),{s:r.status});return r.json()};
 const stats=()=>avSP??=getJ(AVD+'stats.json').then(s=>avS=s).catch(e=>{avSP=null;throw e});
 
-// Zones où aucun récepteur gratuit n'a capté au moins 3 avions par jour, sur les 28 derniers jours connus
-function aveugles(){avA.clearLayers();if(!avS)return;const[a0,a1,o0,o1]=avS.region,w=o1-o0,vu=new Uint8Array((a1-a0)*w);
-  for(const d of Object.keys(avS.jours).slice(-28)){const g=avS.jours[d].g;for(let i=0;i<vu.length;i++)if(parseInt(g[i>>2],16)>>(3-i%4)&1)vu[i]=1}
-  const R=[];for(let y=a0;y<a1;y++)for(let x=0,s=-1;x<=w;x++){const b=x<w&&!vu[(y-a0)*w+x];if(b&&s<0)s=x;if(!b&&s>=0){R.push([[[y,o0+s],[y+1,o0+s],[y+1,o0+x],[y,o0+x]]]);s=-1}}
-  L.polygon(R,{pane:'aveugle',renderer:RAV,interactive:false,stroke:false,fillColor:'url(#hach)',fillOpacity:1,smoothFactor:0}).addTo(avA)}
+// Ce qui a été capté ce jour-là, par case de 1° : rien, ou des avions pendant moins de la moitié du temps (tranches de 2 min)
+function couverture(D){avA.clearLayers();if(!avS||!D)return;const[a0,a1,o0,o1]=avS.region,w=o1-o0,T=Array.from({length:(a1-a0)*w},()=>new Set);
+  for(const v of D)for(let i=1;i<v.p.length;i++){const a=v.p[i-1],b=v.p[i],n=Math.max(1,Math.ceil((b[2]-a[2])/60),Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))*5));for(let k=0;k<=n;k++){const y=Math.floor(a[0]+k/n*(b[0]-a[0]))-a0,x=Math.floor(a[1]+k/n*(b[1]-a[1]))-o0;if(x>=0&&x<w&&y>=0&&y<a1-a0)T[y*w+x].add(Math.floor((a[2]+k/n*(b[2]-a[2]))/120))}}
+  const zone=(f,m)=>{const R=[];for(let y=a0;y<a1;y++)for(let x=0,s=-1;x<=w;x++){const b=x<w&&f(T[(y-a0)*w+x].size);if(b&&s<0)s=x;if(!b&&s>=0){R.push([[[y,o0+s],[y+1,o0+s],[y+1,o0+x],[y,o0+x]]]);s=-1}}
+    return L.polygon(R,{pane:'aveugle',renderer:RAV,interactive:false,stroke:false,fillColor:`url(#${m})`,fillOpacity:1,smoothFactor:0}).addTo(avA)};
+  zone(n=>!n,'hach');zone(n=>n&&n<360,'pointe')}
 
 // ── Affichage commun : a = {id,la,lo,alt,cap,gs,cs,r,t,m,vu}
 const cap=(a,b)=>norm(Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI);
 const filLine=(q,m,fort,p=q.map(c=>[c[0],c[1]]))=>[L.polyline(p,{pane:'data',renderer:RH,interactive:false,color:'#fff',weight:fort?5:3.5,opacity:.7}),L.polyline(p,{pane:'data',renderer:RH,interactive:false,color:ACOL[m],weight:fort?2.8:1.5,opacity:fort?1:.75})];
 const avNom=a=>a.cs||a.r||a.id.toUpperCase();
-function avMark(a,g=avG){return new Avion([a.la,a.lo],{pane:'data',renderer:RH,radius:10,cap:a.cap||0,fillColor:ACOL[a.m]}).on('click',e=>{if(tool!='select')return;L.DomEvent.stopPropagation(e);avSel=a.id;avPopup(a);V.mode=='direct'?trace(a):jourDraw()}).addTo(g)}
+function avMark(a,g=avG){return new Avion([a.la,a.lo],{pane:'data',renderer:RH,radius:10,cap:a.cap||0,fillColor:ACOL[a.m],sup:a.sup}).on('click',e=>{if(tool!='select')return;L.DomEvent.stopPropagation(e);avPopup(a);avSel=a.id;V.mode=='direct'?trace(a):jourDraw()}).addTo(g)}
 function avPopup(a){const x=document.createElement('div'),q=loc(a.vu);
-  x.innerHTML=`<b>${esc(avNom(a))}</b>${a.m?' · militaire':''}<br>${a.t?'Type : '+esc(a.t)+'<br>':''}${a.r?'Immatriculation : '+esc(a.r)+'<br>':''}Code OACI : ${esc(a.id.toUpperCase())}<br>Altitude : ${a.alt==null?'inconnue':ftm(a.alt)}${a.gs>0?'<br>Vitesse : '+kmh(a.gs):''}<br>Vu le ${fr(q.j)} à ${q.h} (heure de Riyad)<br><span class="mut" id="avtr"></span><button class="btn" style="margin-top:8px">Garder la trajectoire comme ligne</button>`;
-  x.querySelector('button').onclick=()=>{const p=avTrace(a);if(!p||p.length<2)return msg('Pas encore de trajectoire pour cet avion.');map.closePopup();const s=p.length>400?p.filter((_,i)=>i%Math.ceil(p.length/400)==0||i==p.length-1):p;add('line',s.map(c=>[c[0],c[1]]),{name:'Vol '+avNom(a),start:q.j,end:q.j,note:`${a.t||'Type inconnu'}${a.r?', '+a.r:''}. Trajectoire captée jusqu’à ${q.h}, heure de Riyad. Source : ${V.mode=='direct'?'FlyItalyADSB, CC BY-SA 4.0':'adsb.lol, ODbL'}.`});msg('Trajectoire ajoutée au calque « '+lay(P.active).name+' ».')};
+  x.innerHTML=`<b>${esc(avNom(a))}</b>${a.m?' · militaire':''}<br>${a.t?'Type : '+esc(a.t)+'<br>':''}${a.r?'Immatriculation : '+esc(a.r)+'<br>':''}Code OACI : ${esc(a.id.toUpperCase())}<br>Altitude : ${a.alt==null?'inconnue':ftm(a.alt)}${a.gs>0?'<br>Vitesse : '+kmh(a.gs):''}<br>${a.sup?'<b>Position supposée</b>':'Vu'} le ${fr(q.j)} à ${q.h} (heure de Riyad)<br>${a.sup?'<span class="mut">Aucun récepteur ne le captait. Trajet direct supposé entre ses deux derniers points connus.</span><br>':''}<span class="mut" id="avtr"></span><button class="btn" style="margin-top:8px">Garder la trajectoire comme ligne</button>`;
+  x.querySelector('button').onclick=()=>{const p=avTrace(a);if(!p||p.length<2)return msg('Pas encore de trajectoire pour cet avion.');map.closePopup();const s=p.length>400?p.filter((_,i)=>i%Math.ceil(p.length/400)==0||i==p.length-1):p;add('line',s.map(c=>[c[0],c[1]]),{name:'Vol '+avNom(a),start:q.j,end:q.j,note:`${a.t||'Type inconnu'}${a.r?', '+a.r:''}. Trajectoire ${a.sup?'supposée (non captée)':'captée'} jusqu’à ${loc(a.fin||a.vu).h}, heure de Riyad. Source : ${V.mode=='direct'?'FlyItalyADSB, CC BY-SA 4.0':'adsb.lol, ODbL'}.`});msg('Trajectoire ajoutée au calque « '+lay(P.active).name+' ».')};
   L.popup({maxWidth:290}).setLatLng([a.la,a.lo]).setContent(x).openOn(map)}
 map.on('popupclose',()=>{if(avSel){avSel=null;if(V.on)V.mode=='direct'?liveDraw():jourDraw()}});
 function avTrace(a){return V.mode=='direct'?liveFil.get(a.id):a.fil}
@@ -1655,27 +1656,40 @@ function lisTrace(j){const t0=+j.timestamp||0,L0=Array.isArray(j)?j:j.trace||j.t
 
 // ── Un jour passé
 let jourD=null;const jourC=new Map();
+async function jourLire(d){if(jourC.has(d))return jourC.get(d);const j=await getJ(AVD+`jours/${d}.json`),A=[];A.sup=[];
+  for(const[id,r,t,m,vols]of j.avions){let z=null;for(const[cs,q]of vols){const p=[];let a=[0,0,0,0];for(let i=0;i<q.length;i+=4){a=[a[0]+q[i],a[1]+q[i+1],a[2]+q[i+2],a[3]+q[i+3]];p.push([a[1]/1e3,a[2]/1e3,a[0]*j.pas,a[3]])}
+    const v={id,r,t,m,cs,p};if(z){const s=relie(z,v);if(s)A.sup.push(s)}A.push(v);z=v}}
+  jourC.set(d,A);if(jourC.size>4)jourC.delete(jourC.keys().next().value);return A}
+// Même avion, même indicatif, perdu puis retrouvé en altitude à une distance compatible avec une vitesse de croisière :
+// on suppose un trajet direct. C'est une déduction, toujours dessinée en pointillés et comptée à part.
+function relie(u,v){const a=u.p[u.p.length-1],b=v.p[0],dt=b[2]-a[2];if(!u.cs||u.cs!=v.cs||dt<=0||a[3]<100||b[3]<100)return null;const i=inv(a,b),k=i.d/dt*3.6;if(i.d<3e4||k<550||k>1150)return null;
+  const n=Math.max(1,Math.ceil(i.d/1e5)),p=[];for(let j=0;j<=n;j++){const q=j==n?b:j?dir(a,i.az,i.d*j/n):a;p.push([q[0],q[1],a[2]+dt*j/n,a[3]+(b[3]-a[3])*j/n])}return{id:u.id,r:u.r,t:u.t,m:u.m,cs:u.cs,p,sup:1}}
 async function jourLoad(){const run=++avRun;jourD=null;avG.clearLayers();avT.clearLayers();say('Chargement du trafic de ce jour…');
-  try{const s=await stats();if(run!=avRun)return;const L0=s.trajectoires;if(!L0.includes(V.jour)){V.jour=L0[L0.length-1]||'';avUI()}aveugles();if(!V.jour)return say('Aucune journée enregistrée pour l’instant.');
-    if(!jourC.has(V.jour)){const j=await getJ(AVD+`jours/${V.jour}.json`),A=[];
-      for(const[id,r,t,m,vols]of j.avions)for(const[cs,q]of vols){const p=[];let a=[0,0,0,0];for(let i=0;i<q.length;i+=4){a=[a[0]+q[i],a[1]+q[i+1],a[2]+q[i+2],a[3]+q[i+3]];p.push([a[1]/1e3,a[2]/1e3,a[0]*j.pas,a[3]])}A.push({id,r,t,m,cs,p})}
-      jourC.set(V.jour,A);if(jourC.size>4)jourC.delete(jourC.keys().next().value)}
-    if(run!=avRun)return;jourD=jourC.get(V.jour);jourDraw()}
+  try{const s=await stats();if(run!=avRun)return;const L0=s.trajectoires;if(!L0.includes(V.jour)){V.jour=L0[L0.length-1]||'';avUI()}if(!V.jour)return say('Aucune journée enregistrée pour l’instant.');
+    const D=await jourLire(V.jour);
+    if(run!=avRun)return;jourD=D;couverture(D);jourDraw()}
   catch{if(run==avRun)say('Les données de trafic ne répondent pas. Vérifiez votre connexion, puis réessayez.')}}
-function jourDraw(){avG.clearLayers();avT.clearLayers();if(!V.on||V.mode!='jour'||!jourD)return;const T=V.min*60,A=[];let m=0;
-  for(const v of jourD){if(V.mil&&!v.m)continue;const p=v.p;if(p[0][2]>T||p[p.length-1][2]<T)continue;
-    let i=1;while(p[i][2]<T)i++;const a=p[i-1],b=p[i],dt=b[2]-a[2]||1,k=(T-a[2])/dt,la=a[0]+k*(b[0]-a[0]),lo=a[1]+k*(b[1]-a[1]);
-    A.push({...v,la,lo,alt:a[3]<0&&b[3]<0?-1:Math.max(0,Math.round(a[3]+k*(b[3]-a[3]))),cap:cap(a,b),gs:inv(a,b).d/dt*1.943844,vu:j0(V.jour)+T*1e3,fil:[...p.slice(0,i),[la,lo,T]]});m+=v.m}
-  for(const a of A)if(V.fil||a.id==avSel)filLine(a.fil,a.m,a.id==avSel).forEach(l=>l.addTo(avT));
+const tirets=(p,m,fort)=>L.polyline(p.map(c=>[c[0],c[1]]),{pane:'data',renderer:RH,interactive:false,color:ACOL[m],weight:fort?2.8:1.5,opacity:fort?1:.7,dashArray:'3 6'});
+const etat=(v,T,i)=>{const p=v.p,a=p[i-1],b=p[i],dt=b[2]-a[2]||1,k=(T-a[2])/dt,la=a[0]+k*(b[0]-a[0]),lo=a[1]+k*(b[1]-a[1]);return{...v,la,lo,alt:a[3]<0&&b[3]<0?-1:Math.max(0,Math.round(a[3]+k*(b[3]-a[3]))),cap:cap(a,b),gs:inv(a,b).d/dt*1.943844,vu:j0(V.jour)+T*1e3,fil:[...p.slice(0,i),[la,lo,T]]}};
+function jourDraw(){avG.clearLayers();avT.clearLayers();if(!V.on||V.mode!='jour'||!jourD)return;const S=V.sup?jourD.sup:[],ok=v=>!V.mil||v.m;if(V.tout)return toutDraw([...jourD,...S].filter(ok));const T=V.min*60,A=[];let m=0,ns=0;
+  for(const v of[...jourD,...S]){const p=v.p;if(!ok(v)||p[0][2]>T||p[p.length-1][2]<T)continue;let i=1;while(p[i][2]<T)i++;if(v.sup){ns++;if(p[0][2]==T||p[p.length-1][2]==T)continue}else m+=v.m;A.push(etat(v,T,i))}
+  for(const a of A)if(V.fil||a.id==avSel)a.sup?tirets(a.fil,a.m,a.id==avSel).addTo(avT):filLine(a.fil,a.m,a.id==avSel).forEach(l=>l.addTo(avT));
   A.forEach(a=>avMark(a));
   if($('avh')){const q=loc(j0(V.jour)+T*1e3);$('avh').textContent=`${fr(q.j)} à ${q.h}`}
-  say(compte(A.length,m)+' à cette heure.')}
+  const n=A.filter(a=>!a.sup).length;say(compte(n,m)+` à cette heure.${ns?` ${plur(ns,'autre')} en position supposée.`:''}`)}
+// Toute la journée : une ligne par vol capté, cliquable, et les trajets supposés en pointillés
+function toutDraw(A){const pts=v=>v.p.map(c=>[c[0],c[1]]),vus=A.filter(v=>!v.sup),sup=A.filter(v=>v.sup),n=new Set(vus.map(v=>v.id)).size,m=new Set(vus.filter(v=>v.m).map(v=>v.id)).size;
+  L.polyline(vus.map(pts),{pane:'data',renderer:RH,interactive:false,color:'#fff',weight:2.6,opacity:.45}).addTo(avT);
+  for(const v of[...sup,...vus].sort((a,b)=>(a.id==avSel)-(b.id==avSel)||a.m-b.m)){const s=v.id==avSel;L.polyline(pts(v),{pane:'data',renderer:RH,color:ACOL[v.m],weight:s?3.500:1.200,opacity:s?1:v.sup?.4:.55,dashArray:v.sup?'3 6':null}).on('click',e=>{if(tool!='select')return;L.DomEvent.stopPropagation(e);
+    let b=[1/0,1,0];for(let i=1;i<v.p.length;i++)for(let k=0;k<=8;k++){const f=k/8,la=v.p[i-1][0]+f*(v.p[i][0]-v.p[i-1][0]),lo=v.p[i-1][1]+f*(v.p[i][1]-v.p[i-1][1]),d=(la-e.latlng.lat)**2+(lo-e.latlng.lng)**2;if(d<b[0])b=[d,i,v.p[i-1][2]+f*(v.p[i][2]-v.p[i-1][2])]}
+    const a={...etat(v,b[2],b[1]),fil:v.p,fin:j0(V.jour)+v.p[v.p.length-1][2]*1e3};avPopup(a);avSel=a.id;jourDraw()}).addTo(avT)}
+  say(`${compte(n,m)} sur la journée, de 3 h à 3 h (heure de Riyad).${sup.length?` En pointillés : ${plur(sup.length,'trajet')} supposé${sup.length>1?'s':''}.`:''} Cliquez sur une ligne pour le détail.`)}
 
 // ── Panneau
 function avStart(){avStop();[avT,avG,avA].forEach(g=>V.on?g.addTo(map):g.remove());avG.clearLayers();avT.clearLayers();avSel=null;map.closePopup();vKeep();
   if(!V.on)return;map.attributionControl.removeAttribution(AVATT.direct).removeAttribution(AVATT.jour).addAttribution(AVATT[V.mode]);
   if(V.mode=='jour')return jourLoad();
-  stats().then(aveugles).catch(()=>{});enVol.clear();liveFil.clear();liveLast.clear();liveErr='';
+  stats().then(s=>s.trajectoires.length&&jourLire(s.trajectoires[s.trajectoires.length-1])).then(D=>V.on&&V.mode=='direct'&&couverture(D)).catch(()=>{});enVol.clear();liveFil.clear();liveLast.clear();liveErr='';
   if(!V.cle)return say('Ajoutez la clé gratuite pour voir les avions en direct.');say('Chargement…');tick(++avRun)}
 const AVATT={direct:'Avions : <a href="https://flyitalyadsb.com">FlyItalyADSB</a>, CC BY-SA 4.0',jour:'Avions : <a href="https://www.adsb.lol">adsb.lol</a> et ses contributeurs, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>'};
 const avSvg=c=>`<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="${AVP}" fill="${c}"/></svg>`;
@@ -1683,18 +1697,20 @@ function avUI(){const J=avS?.trajectoires||[];
   $('avions').innerHTML=`<label class="opt"><input type="checkbox" data-v="on" ${V.on?'checked':''}><span>Afficher les avions<small>Positions captées par des récepteurs bénévoles</small></span></label>`+(V.on?`<div class="sub">
   <span class="seg" role="group" aria-label="Période">${[['direct','En direct'],['jour','Jour passé']].map(([k,n])=>`<button data-vm="${k}" aria-pressed="${V.mode==k}" style="flex:1">${n}</button>`).join('')}</span>
   ${V.mode=='direct'?`<label class="f">Clé FlyItalyADSB<input type="password" data-v="cle" autocomplete="off" value="${esc(V.cle)}"></label>${V.cle?'':'<p class="mut">Elle est gratuite et prend une minute, sur <a href="https://flyitalyadsb.com/en/dati/api/" target="_blank" rel="noopener">le site de FlyItalyADSB</a>. Collez-la ici : elle reste dans ce navigateur. Ne la partagez pas.</p>'}`
-  :`<label class="f">Date<input type="date" data-v="jour" min="${J[0]||''}" max="${J[J.length-1]||''}" value="${V.jour}"></label><label class="f">Heure de Riyad et Sanaa : <span id="avh"></span><input type="range" min="0" max="1435" step="5" data-v="min" value="${V.min}"></label>`}
-  <label class="opt"><input type="checkbox" data-v="fil" ${V.fil?'checked':''}><span>Montrer les trajectoires<small>${V.mode=='direct'?'Depuis l’ouverture de la carte. Cliquez sur un avion pour son vol entier':'Du début du vol capté jusqu’à l’heure choisie'}</small></span></label>
+  :`<label class="f">Date<input type="date" data-v="jour" min="${J[0]||''}" max="${J[J.length-1]||''}" value="${V.jour}"></label><span class="seg" role="group" aria-label="Moment">${[[1,'Toute la journée'],[0,'À une heure']].map(([k,n])=>`<button data-vt="${k}" aria-pressed="${V.tout==k}" style="flex:1">${n}</button>`).join('')}</span>${V.tout?'':`<label class="f">Heure de Riyad et Sanaa : <span id="avh"></span><input type="range" min="0" max="1435" step="5" data-v="min" value="${V.min}"></label>`}`}
+  ${V.mode=='jour'&&V.tout?'':`<label class="opt"><input type="checkbox" data-v="fil" ${V.fil?'checked':''}><span>Montrer les trajectoires<small>${V.mode=='direct'?'Depuis l’ouverture de la carte. Cliquez sur un avion pour son vol entier':'Du début du vol capté jusqu’à l’heure choisie'}</small></span></label>`}
+  ${V.mode=='jour'?`<label class="opt"><input type="checkbox" data-v="sup" ${V.sup?'checked':''}><span>Trajets supposés, en pointillés<small>Avions perdus de vue puis retrouvés plus loin, reliés en ligne directe</small></span></label>`:''}
   <label class="opt"><input type="checkbox" data-v="mil" ${V.mil?'checked':''}><span>Militaires seulement<small>Selon une base publique. Beaucoup volent sans être visibles</small></span></label>
   <p class="mut" id="avinfo" role="status">${esc(avInfo)}</p>
-  <div class="avl"><span>${avSvg(ACOL[0])}Civil ou non précisé</span><span>${avSvg(ACOL[1])}Militaire</span><span><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="url(#hach)"/></svg>Aucun récepteur</span></div>
-  <p class="avert">Dans les zones hachurées, dont Djeddah et le Yémen, aucune des sources gratuites testées ne capte les avions. Un ciel vide n’y veut rien dire.</p>
+  <div class="avl"><span>${avSvg(ACOL[0])}Civil ou non précisé</span><span>${avSvg(ACOL[1])}Militaire</span><span><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="url(#hach)"/></svg>Aucun avion capté</span><span><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="url(#pointe)"/></svg>Capté par moments</span></div>
+  <p class="avert">Il manque beaucoup d’avions sur l’Arabie et le Yémen. Les sources gratuites y ont très peu de récepteurs : Riyad est capté par moments, Djeddah et le Yémen jamais. Un ciel vide n’y veut rien dire.</p>
   <div class="row"><button class="btn" data-vb="fr24">Comparer sur Flightradar24</button></div></div>`:'')+`<div class="row" style="margin-top:6px"><button class="btn" data-vb="stat">Statistiques du trafic</button></div>`}
 $('avions').onclick=e=>{const m=e.target.dataset.vm,b=e.target.dataset.vb;if(m&&m!=V.mode){V.mode=m;say('');avUI();avStart()}
+  const vt=e.target.dataset.vt;if(vt!=null&&+vt!=V.tout){V.tout=+vt;vKeep();avSel=null;map.closePopup();avUI();jourDraw()}
   if(b=='stat')avStats();if(b=='fr24'){const c=map.getCenter();open(`https://www.flightradar24.com/${c.lat.toFixed(2)},${c.lng.toFixed(2)}/${Math.round(map.getZoom())}`,'_blank','noopener')}};
 $('avions').oninput=e=>{if(e.target.dataset.v=='min'){V.min=+e.target.value;map.closePopup();jourDraw()}};
 $('avions').onchange=e=>{const t=e.target,k=t.dataset.v;if(!k)return;if(k=='min')return vKeep();
-  if(k=='on'||k=='fil'||k=='mil'){V[k]=t.checked?1:0;if(k=='on'){avUI();if(!V.on)for(const a of Object.values(AVATT))map.attributionControl.removeAttribution(a);return avStart()}vKeep();return V.mode=='direct'?liveDraw():jourDraw()}
+  if(k=='on'||k=='fil'||k=='mil'||k=='sup'){V[k]=t.checked?1:0;if(k=='on'){avUI();if(!V.on)for(const a of Object.values(AVATT))map.attributionControl.removeAttribution(a);return avStart()}vKeep();return V.mode=='direct'?liveDraw():jourDraw()}
   if(k=='cle')V.cle=t.value.trim();if(k=='jour'){if(!t.value)return;if(avS&&!avS.trajectoires.includes(t.value)){t.value=V.jour;return msg('Les trajectoires de ce jour ne sont pas disponibles. Elles sont gardées 30 jours.')}V.jour=t.value}
   avUI();avStart()};
 
