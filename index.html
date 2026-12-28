@@ -726,6 +726,14 @@ dialog{border:0;border-radius:10px;padding:22px;max-width:560px;width:calc(100% 
 .upane svg path.leaflet-interactive,.upane .leaflet-marker-icon.leaflet-interactive{pointer-events:auto}.drawing .upane .leaflet-interactive{pointer-events:none!important}
 .leaflet-popup-content{font-size:14px;line-height:1.5}
 .drawing .leaflet-data-pane{pointer-events:none!important}
+#evts{display:grid;gap:8px}#evts p{margin:0}#evls{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto}
+#evls button{width:100%;text-align:left;padding:4px 6px;display:flex;gap:7px;align-items:center;font-size:13px}#evls i{width:11px;height:11px;flex:none;transform:rotate(45deg) scale(.8)}#evls span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evm{background:none;border:0;display:grid;place-items:center}.evm i{position:absolute;inset:3px;transform:rotate(45deg);border-radius:4px;background:#fff;border:3px solid var(--c);box-shadow:0 0 0 1.5px #fff,0 1px 5px #0007}
+.evm.probable i{background:color-mix(in srgb,var(--c) 45%,#fff)}.evm.confirme i{background:var(--c)}.evm b{position:relative;font-size:13px;line-height:1;color:#17211f}.evm.confirme b{color:#fff}
+.evc+.evc{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.evc .row{margin-top:8px}.evc,.evn{overflow-wrap:anywhere}.evn{white-space:pre-wrap}
+#evdlg{max-height:calc(100dvh - 24px);overflow:auto}#evdlg form{display:grid;gap:10px}#evdlg h2,#evdlg h3{margin:0}#evdlg h3{font-size:15px;margin-top:8px}
+#evdlg .row{justify-content:flex-start;margin:0}#evdlg form>.row:last-child{justify-content:flex-end}#evdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:10px;display:grid;gap:8px}#evdlg form>button,#evdlg fieldset>button{justify-self:start}
+#evdlg details[open]{display:grid;gap:10px}#evdlg details>*+*{margin-top:10px}#evdlg summary{cursor:pointer;font-weight:600}.everr{color:var(--bad);font-weight:600;margin:0}.everr:empty{display:none}
 </style></head><body>
 <header><h1>Carte Arabie saoudite et Yémen</h1><span id="save" role="status"></span>
 <button id="undo" title="Ctrl+Z">Annuler</button><button id="redo" title="Ctrl+Y">Rétablir</button>
@@ -733,6 +741,7 @@ dialog{border:0;border-radius:10px;padding:22px;max-width:560px;width:calc(100% 
 <input type="file" id="file" accept=".geojson,.json" hidden></header>
 <aside>
 <section><h2>Mes calques</h2><div id="layers"></div><div class="row"><button id="addlayer" class="btn">Ajouter un calque</button><button id="implayer" class="btn">Importer un calque</button></div></section>
+<section><h2>Événements</h2><div id="evts"></div></section>
 <section><h2>Fond de carte</h2><div id="bases"></div></section>
 <section><h2>Repères et anomalies</h2><div id="overs"></div></section>
 </aside>
@@ -740,6 +749,8 @@ dialog{border:0;border-radius:10px;padding:22px;max-width:560px;width:calc(100% 
 <main><div id="map"></div><div id="bar" hidden></div><div id="props" hidden></div>
 <div id="swipe" hidden></div><div id="sdl" class="sd" hidden></div><div id="sdr" class="sd r" hidden></div><div id="leg" hidden></div><div id="zone" hidden></div><div id="msg" role="status" hidden></div></main>
 <footer><span>Position <b id="cll">–</b></span><span>MGRS <b id="cmg">–</b></span><span>Altitude <b id="cal">–</b></span><span>Zoom <b id="czm"></b></span></footer>
+<dialog id="evdlg" aria-label="Événement"></dialog>
+<datalist id="evcity"></datalist>
 <dialog id="dlg"></dialog>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1173,7 +1184,7 @@ const box=p=>Object.assign($('zone').style,{left:Math.min(z0[0],p[0])+'px',top:M
 addEventListener('pointermove',e=>{if(z0){const r=$('map').getBoundingClientRect();box([e.clientX-r.left,e.clientY-r.top])}});
 addEventListener('pointerup',e=>{if(!z0)return;const r=$('map').getBoundingClientRect(),a=z0;z0=null;$('zone').hidden=true;const b=L.latLngBounds(map.containerPointToLatLng(a),map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]));
   sel=new Set(P.entities.filter(x=>lay(x.layer).visible&&b.intersects(L.latLngBounds(geom(x)))).map(x=>x.id));setTimeout(()=>{zone=0;map.dragging.enable();bar();render();if(!sel.size)msg('Aucune entité dans cette zone.')},0)});
-addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||$('dlg').open)return;const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(k=='delete'||k=='backspace'){if(tool=='select')del();else if(pts.length){pts.pop();preview()}}else if(k=='escape'){if(pts.length){pts=[];done=0;preview()}else setTool('select')}else if(k=='enter'&&pts.length&&e.target.tagName!='BUTTON')finish();else if(c&&k=='z'&&!e.shiftKey){e.preventDefault();travel(hist,fut)}else if(c&&(k=='y'||(k=='z'&&e.shiftKey))){e.preventDefault();travel(fut,hist)}});
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||document.querySelector('dialog[open]'))return;const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(k=='delete'||k=='backspace'){if(tool=='select')del();else if(pts.length){pts.pop();preview()}}else if(k=='escape'){if(pts.length){pts=[];done=0;preview()}else setTool('select')}else if(k=='enter'&&pts.length&&e.target.tagName!='BUTTON')finish();else if(c&&k=='z'&&!e.shiftKey){e.preventDefault();travel(hist,fut)}else if(c&&(k=='y'||(k=='z'&&e.shiftKey))){e.preventDefault();travel(fut,hist)}});
 $('undo').onclick=()=>travel(hist,fut);$('redo').onclick=()=>travel(fut,hist);
 
 // ───────── Fichiers (GeoJSON, lisible aussi dans QGIS ou ArcGIS)
@@ -1191,14 +1202,167 @@ const plur=(n,m)=>`${n} ${m}${n>1?'s':''}`;
 function addLayers(p){const names=new Set(P.layers.map(l=>l.name));for(const l of p.layers){let n=l.name,i=2;while(names.has(n))n=`${l.name} (${i++})`;l.name=n;names.add(n)}
   const empty=P.layers.length==1&&!P.entities.length&&/^Calque \d+$/.test(P.layers[0].name);P.layers=empty?p.layers:[...p.layers,...P.layers];P.entities.push(...p.entities);P.active=p.active;sel.clear();setTool('select');commit();fit(p.entities);msg(`${plur(p.layers.length,'calque')} ajouté${p.layers.length>1?'s':''}, avec ${plur(p.entities.length,'entité')}.`,'Annuler',()=>travel(hist,fut))}
 function replaceAll(p){P=p;sel.clear();setTool('select');commit();fit();msg(`Carte ouverte, avec ${plur(p.entities.length,'entité')}.`)}
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let p;try{p=fromFile(JSON.parse(await f.text()));if(!JSON.parse(await f.text()).carte)p.layers[0].name=f.name.replace(/\.\w+$/,'').slice(0,120)}catch{return msg('Ce fichier ne peut pas être lu. Choisissez un fichier .geojson.')}
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let p;try{const j=JSON.parse(await f.text());if(j?.format==FORMAT)return importEv(j);p=fromFile(j);if(!j.carte)p.layers[0].name=f.name.replace(/\.\w+$/,'').slice(0,120)}catch{return msg('Ce fichier ne peut pas être lu. Choisissez un fichier .geojson.')}
   if(addMode)return addLayers(p);if(!P.entities.length)return replaceAll(p);
   const d=$('dlg');d.innerHTML=`<h2>Que faire de ce fichier ?</h2><p>Vous avez déjà des dessins sur la carte. Le fichier contient ${plur(p.layers.length,'calque')} et ${plur(p.entities.length,'entité')}.</p><div class="row"><button class="btn" data-x="0">Annuler</button><button class="btn bad" data-x="2">Remplacer ma carte</button><button class="pri" data-x="1">Ajouter à ma carte</button></div>`;d.onclick=null;d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{d.close();if(b.dataset.x==1)addLayers(p);if(b.dataset.x==2)replaceAll(p)});d.showModal()};
 $('new').onclick=()=>{const go=()=>{P=blank();sel.clear();setTool('select');commit()};P.entities.length?ask('Commencer une nouvelle carte ?','Les dessins affichés seront retirés. Enregistrez-les d’abord si vous voulez les garder.','Nouvelle carte',go,'bad'):go()};
-$('help').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Aide</h2><dl><dt>Dessiner</dt><dd>Choisissez d’abord un calque à gauche, puis un outil. Le dessin s’ajoute au calque entouré en vert.</dd><dt>Modifier</dt><dd>Avec Sélection, cliquez sur une entité. Déplacez ses ronds blancs, ou changez ses valeurs à droite. Un clic droit sur un rond retire ce sommet.</dd><dt>Tout voir ensemble</dt><dd>Chaque calque dont l’œil est ouvert s’affiche sur la même carte.</dd><dt>Azimuts</dt><dd>Ils sont comptés depuis le nord géographique, dans le sens des aiguilles d’une montre. Un clic près d’un point existant s’y accroche.</dd><dt>Chercher une anomalie</dt><dd>Choisissez un fond daté, cochez Comparer avec une autre date, puis faites glisser la barre blanche. </dd><dt>Sources de chaleur</dt><dd>Une source est dite habituelle si une chaleur y a été vue au moins ${HEAT.min} jours, sur au moins 4 mois différents, à 2 ou 3 km près, entre le ${fr(HEAT.from)} et le ${fr(HEAT.to)}. Elle reste signalée en orange si sa puissance dépasse nettement son niveau courant. Une source inhabituelle peut être un feu agricole, un incendie ou une nouvelle torchère : ce n’est pas une preuve de frappe.</dd><dt>Garder son travail</dt><dd>La carte reste dans ce navigateur, sur cet ordinateur. Cliquez sur Enregistrer pour garder toute la carte dans un fichier.</dd><dt>Ranger un calque</dt><dd>Choisissez le calque, cliquez sur Exporter ce calque, vérifiez le fichier dans vos téléchargements, puis supprimez le calque. Importer un calque le remet sur la carte sans toucher au reste.</dd></dl><div class="row"><button class="pri">Fermer</button></div>`;d.querySelector('button').onclick=()=>d.close();d.showModal()};
+$('help').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Aide</h2><dl><dt>Dessiner</dt><dd>Choisissez d’abord un calque à gauche, puis un outil. Le dessin s’ajoute au calque entouré en vert.</dd><dt>Modifier</dt><dd>Avec Sélection, cliquez sur une entité. Déplacez ses ronds blancs, ou changez ses valeurs à droite. Un clic droit sur un rond retire ce sommet.</dd><dt>Tout voir ensemble</dt><dd>Chaque calque dont l’œil est ouvert s’affiche sur la même carte.</dd><dt>Azimuts</dt><dd>Ils sont comptés depuis le nord géographique, dans le sens des aiguilles d’une montre. Un clic près d’un point existant s’y accroche.</dd><dt>Chercher une anomalie</dt><dd>Choisissez un fond daté, cochez Comparer avec une autre date, puis faites glisser la barre blanche. </dd><dt>Sources de chaleur</dt><dd>Une source est dite habituelle si une chaleur y a été vue au moins ${HEAT.min} jours, sur au moins 4 mois différents, à 2 ou 3 km près, entre le ${fr(HEAT.from)} et le ${fr(HEAT.to)}. Elle reste signalée en orange si sa puissance dépasse nettement son niveau courant. Une source inhabituelle peut être un feu agricole, un incendie ou une nouvelle torchère : ce n’est pas une preuve de frappe.</dd><dt>Événements</dt><dd>Ajouter un événement sert à noter ce que vous avez vu ou lu, même sans article. Un losange blanc est non vérifié, clair il est probable, plein il est confirmé. Un chiffre indique plusieurs événements au même endroit. La base reste dans ce navigateur et n’est pas dans le fichier Enregistrer : utilisez Sauvegarder la base, puis Charger une base pour la retrouver ou la copier sur un autre appareil.</dd><dt>Garder son travail</dt><dd>La carte reste dans ce navigateur, sur cet ordinateur. Cliquez sur Enregistrer pour garder toute la carte dans un fichier.</dd><dt>Ranger un calque</dt><dd>Choisissez le calque, cliquez sur Exporter ce calque, vérifiez le fichier dans vos téléchargements, puis supprimez le calque. Importer un calque le remet sur la carte sans toucher au reste.</dd></dl><div class="row"><button class="pri">Fermer</button></div>`;d.querySelector('button').onclick=()=>d.close();d.showModal()};
 
 // ───────── Démarrage
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){P=clean(s);last=JSON.stringify(P)}}catch{}
 setBase();Object.keys(OVERS).forEach(setOver);viewUI();setTool('select');
+
+// ───────── Événements : base personnelle et saisie à la main
+// La base est séparée des dessins. Elle reste dans ce navigateur (localStorage) et n'est jamais envoyée ni ajoutée au fichier « Enregistrer ».
+// Structure décrite dans EVENEMENTS.md. Un événement = un ou plusieurs lieux, chacun avec son nombre d'attaques, et une ou plusieurs sources.
+const FAM={frappe:['Frappes et tirs','#c4281c'],combat:['Combats et forces au sol','#a85a00'],mer:['Attaques en mer','#1f5fae'],incident:['Explosions et incidents','#7b3fa0'],societe:['Politique et société','#2a7a4b']};
+// Pour chaque type : nom, famille, nombre d'attaques proposé
+const EVT={missile:['Tir de missile','frappe',1],drone:['Attaque de drone','frappe',1],aerien:['Frappe aérienne','frappe',1],artillerie:['Artillerie ou roquettes','frappe',1],combat:['Combat au sol','combat',1],attentat:['Attentat ou embuscade','combat',1],mouvement:['Mouvement militaire','combat',0],navire:['Attaque contre un navire','mer',1],explosion:['Explosion de cause inconnue','incident',0],accident:['Incendie ou accident','incident',0],coupure:['Coupure d’électricité ou de réseau','incident',0],manif:['Manifestation','societe',0],politique:['Événement politique','societe',0],autre:['Autre','societe',0]};
+const DIT={'':'Rien de particulier',revendiquee:'Attaque revendiquée',interceptee:'Annoncée comme interceptée',rapportee:'Rapportée par un tiers'},ETABLI={non:'Non vérifié',probable:'Probable',confirme:'Confirmé'};
+const SRC={temoin:'J’en suis témoin',tiers:'On me l’a raconté',article:'Article ou site',reseau:'Réseau social',officiel:'Communiqué officiel'};
+const EKEY=KEY+'-evenements',FORMAT='carte-veille-evenements';
+let E={liste:[],modifs:0,copie:''},evF={du:'',au:'',type:'',vu:true},evG=L.layerGroup().addTo(map),D=null,dirty=false,pickRow=-1;
+pane('evt',610,1);
+
+// Contrôle de tout ce qui vient d'un fichier ou du navigateur
+function cleanEv(x){
+  if(!x||typeof x!='object')return null;
+  const s=(v,n)=>String(v??'').slice(0,n),one=(v,o,d)=>Object.hasOwn(o,v)?v:d,int=v=>v!==''&&v!=null&&isFinite(v)?Math.min(9999,Math.max(0,Math.round(v))):null;
+  const lieux=(Array.isArray(x.lieux)?x.lieux:[]).filter(l=>l&&l.lat!=null&&l.lon!=null&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180).slice(0,50).map(l=>{const n=int(l.attaques)??0,a=int(l.min),b=int(l.max);return{nom:s(l.nom,200),lat:+l.lat,lon:+l.lon,position:one(l.position,{ville:1,point:1},'point'),attaques:n,min:a==null?null:Math.min(a,n),max:b==null?null:Math.max(b,n)}});
+  if(!lieux.length||!/^\d{4}-\d\d-\d\d$/.test(x.date)||isNaN(Date.parse(x.date)))return null;
+  return{id:/^[\w-]{6,40}$/.test(x.id)?x.id:uid(),origine:one(x.origine,{manuel:1,veille:1},'manuel'),type:one(x.type,EVT,'autre'),titre:s(x.titre,300),date:x.date,heure:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.heure)?x.heure:'',fuseau:'+03:00',lieux,auteur:s(x.auteur,200),dit:one(x.dit,DIT,''),etabli:one(x.etabli,ETABLI,'non'),materiel:s(x.materiel,200),materiels:int(x.materiels),
+    sources:(Array.isArray(x.sources)?x.sources:[]).filter(Boolean).slice(0,50).map(q=>({genre:one(q.genre,SRC,'article'),titre:s(q.titre,300),lien:lien(q.lien)})),note:s(x.note,5000),cree:s(x.cree,30),modifie:s(x.modifie,30)}}
+function lien(v){try{const u=new URL(String(v||'').trim());return/^https?:$/.test(u.protocol)?u.href.slice(0,2000):''}catch{return''}}
+function loadEv(){try{const j=JSON.parse(localStorage.getItem(EKEY));if(j)E={liste:(j.evenements||[]).map(cleanEv).filter(Boolean),modifs:+j.modifs||0,copie:String(j.copie||'')}}catch{}}
+function saveEv(){let ok=true;try{localStorage.setItem(EKEY,JSON.stringify({evenements:E.liste,modifs:E.modifs,copie:E.copie}))}catch{ok=false}evUI();return ok}
+const NOSAVE='Le navigateur refuse de garder la base. Cliquez tout de suite sur Sauvegarder la base pour ne rien perdre.';
+addEventListener('storage',e=>{if(e.key==EKEY){loadEv();evUI()}});
+
+// Comptes : on additionne les attaques des lieux, jamais les sources
+const evSum=es=>es.flatMap(e=>e.lieux).reduce((s,l)=>[s[0]+l.attaques,s[1]+(l.min??l.attaques),s[2]+(l.max??l.attaques)],[0,0,0]);
+const fSum=s=>plur(s[0],'attaque')+(s[1]!=s[2]?` (de ${s[1]} à ${s[2]} selon les sources)`:'');
+const evTitle=e=>e.titre||EVT[e.type][0];
+const evShown=()=>E.liste.filter(e=>(!evF.du||e.date>=evF.du)&&(!evF.au||e.date<=evF.au)&&(!evF.type||evF.type==e.type||evF.type=='f:'+EVT[e.type][1])).sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure));
+
+// ───────── Affichage sur la carte
+// Les lieux trop proches à l'écran sont réunis dans une pastille, dont le chiffre est le nombre d'événements
+function drawEv(){evG.clearLayers();if(!evF.vu)return;const gs=[];
+  for(const e of evShown())for(const l of e.lieux){const p=map.project([l.lat,l.lon]),g=gs.find(g=>g.p.distanceTo(p)<22);if(g)g.es.add(e);else gs.push({p,ll:[l.lat,l.lon],es:new Set([e])})}
+  for(const g of gs){const es=[...g.es],fs=new Set(es.map(e=>EVT[e.type][1])),c=fs.size>1?'#17211f':FAM[[...fs][0]][1],et=es.some(e=>e.etabli=='confirme')?'confirme':es.some(e=>e.etabli=='probable')?'probable':'non',n=es.length;
+    L.marker(g.ll,{pane:'evt',title:n>1?plur(n,'événement'):evTitle(es[0]),riseOnHover:true,icon:L.divIcon({className:'evm '+et,iconSize:[24,24],html:`<i style="--c:${c}"></i><b>${n>1?n:''}</b>`})}).on('click',v=>{if(tool!='select'||zone)return;L.DomEvent.stopPropagation(v);showEv(es,g.ll)}).addTo(evG)}}
+map.on('zoomend',drawEv);
+function card(e){const s=evSum([e]),r=[];
+  r.push(`${fr(e.date)}${e.heure?` à ${e.heure} (heure du Yémen)`:''}`);if(e.titre)r.push(EVT[e.type][0]);
+  if(s[2])r.push(`<b>${fSum(s)}</b>`);if(e.materiels!=null||e.materiel)r.push('Matériel : '+[e.materiels,esc(e.materiel)].filter(x=>x!=null&&x!=='').join(' '));
+  r.push(...e.lieux.map(l=>`${esc(l.nom)||fLL([l.lat,l.lon])}${l.position=='ville'?' (centre de la localité)':''}${e.lieux.length>1&&l.attaques?` : ${plur(l.attaques,'attaque')}`:''}`));
+  if(e.dit)r.push(DIT[e.dit]+(e.auteur?', '+esc(e.auteur):''));else if(e.auteur)r.push('Auteur présumé : '+esc(e.auteur));
+  r.push('État : '+ETABLI[e.etabli].toLowerCase());
+  for(const q of e.sources)r.push('Source : '+(q.lien?`<a href="${esc(q.lien)}" target="_blank" rel="noopener noreferrer">${esc(q.titre)||SRC[q.genre]}</a>`:({temoin:'témoin direct',tiers:'récit d’un tiers'}[q.genre]||SRC[q.genre])+(q.titre?', '+esc(q.titre):'')));
+  if(e.note)r.push(`<span class="evn">${esc(e.note)}</span>`);
+  return`<div class="evc"><b>${esc(evTitle(e))}</b><br>${r.join('<br>')}<div class="row"><button class="btn" data-ed="${e.id}">Modifier</button><button class="btn bad" data-rm="${e.id}">Supprimer</button></div></div>`}
+function showEv(es,ll){const x=document.createElement('div');x.innerHTML=es.map(card).join('');
+  x.onclick=v=>{const d=v.target.dataset;if(d.ed){map.closePopup();openEv(E.liste.find(e=>e.id==d.ed))}if(d.rm){map.closePopup();dropEv(d.rm)}};
+  L.popup({maxWidth:300,minWidth:220,maxHeight:Math.max(160,map.getSize().y-120)}).setLatLng(ll).setContent(x).openOn(map)}
+function dropEv(id){const e=E.liste.find(x=>x.id==id);if(!e)return;E.liste=E.liste.filter(x=>x!=e);E.modifs++;const ok=saveEv();msg(ok?`« ${evTitle(e)} » supprimé de la base.`:NOSAVE,'Annuler',()=>{E.liste.push(e);E.modifs++;if(!saveEv())msg(NOSAVE)})}
+
+// ───────── Panneau de gauche
+const typeOpts=(v,fam)=>Object.entries(FAM).map(([f,[n]])=>`<optgroup label="${n}">${fam?`<option value="f:${f}" ${v=='f:'+f?'selected':''}>Tout : ${n.toLowerCase()}</option>`:''}${Object.entries(EVT).filter(t=>t[1][1]==f).map(([k,t])=>`<option value="${k}" ${v==k?'selected':''}>${t[0]}</option>`).join('')}</optgroup>`).join('');
+$('evts').innerHTML=`<button class="pri" id="evadd">Ajouter un événement</button>
+<label class="opt"><input type="checkbox" id="evvu" checked><span>Afficher sur la carte</span></label>
+<div class="row"><label class="f">Du<input type="date" id="evdu"></label><label class="f">Au<input type="date" id="evau"></label></div>
+<label class="f">Type<select id="evty"><option value="">Tous les types</option>${typeOpts('',1)}</select></label>
+<p id="evnb" role="status"></p><ul id="evls"></ul><p class="mut" id="evsv"></p>
+<div class="row"><button class="btn" id="evex">Sauvegarder la base</button><button class="btn" id="evim">Charger une base</button></div>
+<input type="file" id="evfile" accept=".json" hidden>`;
+function evUI(){drawEv();const es=evShown(),n=E.liste.length,filtre=evF.du||evF.au||evF.type;
+  $('evnb').innerHTML=!n?'Aucun événement pour l’instant.':!es.length?'Aucun événement avec ces filtres.':`<b>${plur(es.length,'événement')}</b>${filtre?` sur ${n}`:''}, ${fSum(evSum(es))}`;
+  $('evls').innerHTML=es.slice(0,200).map(e=>`<li><button data-ev="${e.id}"><i style="background:${FAM[EVT[e.type][1]][1]}"></i><span>${fr(e.date)} · ${esc(evTitle(e))}</span></button></li>`).join('')+(es.length>200?'<li class="mut">Affinez les filtres pour voir la suite.</li>':'');
+  $('evsv').textContent='Visible par vous seul, dans ce navigateur. '+(E.modifs?`${plur(E.modifs,'changement')} à sauvegarder dans un fichier.`:E.copie?`Dernière sauvegarde le ${fr(E.copie)}.`:'');
+  $('evex').disabled=!n}
+$('evadd').onclick=()=>openEv();
+$('evvu').onchange=e=>{evF.vu=e.target.checked;drawEv()};
+for(const[i,k]of[['evdu','du'],['evau','au'],['evty','type']])$(i).onchange=e=>{evF[k]=e.target.value;evUI()};
+$('evls').onclick=v=>{const b=v.target.closest('[data-ev]');if(!b)return;const e=E.liste.find(x=>x.id==b.dataset.ev);seeEv(e);showEv([e],[e.lieux[0].lat,e.lieux[0].lon])};
+function seeEv(e){if(tool!='select')setTool('select');if(!evF.vu)$('evvu').checked=evF.vu=true;const ps=e.lieux.map(l=>[l.lat,l.lon]);if(!ps.every(p=>map.getBounds().contains(p)))map.fitBounds(ps,{maxZoom:9,padding:[60,60],animate:false});drawEv()}
+
+// ───────── Formulaire
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'").trim().toLowerCase(),cities=new Map(GEO.villes.map(v=>[plain(v[0]),v]));
+$('evcity').innerHTML=GEO.villes.map(v=>`<option value="${esc(v[0])}">`).join('');
+const near=p=>{let b=null,m=1e5;for(const v of GEO.villes){if(Math.abs(v[2]-p[0])>1.2)continue;const d=inv(p,[v[2],v[1]]).d;if(d<m){m=d;b=v}}return b?(m<3000?b[0]:`À ${nf(m/1000)} km de ${b[0]}`):''};
+const newPlace=()=>({nom:'',lat:null,lon:null,position:'',attaques:EVT[D?.type]?.[2]??1,min:null,max:null});
+function openEv(e){if(tool!='select')setTool('select');dirty=false;
+  if(e)D=structuredClone(e);else{D={type:'missile',titre:'',date:'',heure:'',auteur:'',dit:'',etabli:'non',materiel:'',materiels:null,sources:[{genre:'temoin',titre:'',lien:''}],note:''};D.lieux=[newPlace()]}
+  formEv();$('evdlg').showModal()}
+const opts=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}" ${k==v?'selected':''}>${n}</option>`).join('');
+function formEv(){const d=D,more=$('evdlg').querySelector('details')?.open||d.auteur||d.dit||d.materiel||d.materiels!=null||d.note||d.lieux.some(l=>l.min!=null||l.max!=null);
+  $('evdlg').innerHTML=`<form novalidate><h2>${d.id?'Modifier l’événement':'Ajouter un événement'}</h2>
+  <label class="f">Que s’est-il passé ?<select data-f="type">${typeOpts(d.type)}</select></label>
+  <label class="f">Titre (facultatif)<input data-f="titre" maxlength="300" value="${esc(d.titre)}" autocomplete="off"></label>
+  <div class="row"><label class="f">Date<input type="date" data-f="date" max="${ago(-1)}" value="${d.date}"></label><label class="f">Heure du Yémen (facultatif)<input type="time" data-f="heure" value="${d.heure}"></label></div>
+  <h3>Où ?</h3>${d.lieux.map((l,i)=>`<fieldset data-i="${i}"><label class="f">Localité ou coordonnées<input data-l="nom" list="evcity" maxlength="200" value="${esc(l.nom)}" autocomplete="off"></label>
+  <div class="row"><button type="button" class="btn" data-k="map">Montrer sur la carte</button><button type="button" class="btn" data-k="gps">Ma position</button>${d.lieux.length>1?'<button type="button" class="btn bad" data-k="rml">Retirer ce lieu</button>':''}</div>
+  <p class="mut" data-pos>${posTxt(l)}</p><label class="f">Nombre d’attaques à cet endroit (0 si ce n’en est pas une)<input type="number" min="0" max="9999" step="1" data-l="attaques" value="${l.attaques??''}"></label></fieldset>`).join('')}
+  <button type="button" class="btn" data-k="addl">Ajouter un autre lieu</button>
+  <h3>Comment le savez-vous ?</h3>${d.sources.map((q,i)=>`<fieldset data-i="${i}"><div class="row"><label class="f">Source<select data-q="genre">${opts(SRC,q.genre)}</select></label><label class="f">Précision (facultatif)<input data-q="titre" maxlength="300" value="${esc(q.titre)}" autocomplete="off"></label></div>${q.genre=='temoin'||q.genre=='tiers'?'':`<label class="f">Lien (facultatif)<input type="url" data-q="lien" value="${esc(q.lien)}" placeholder="https://" autocomplete="off"></label>`}${d.sources.length>1?'<button type="button" class="btn bad" data-k="rmq">Retirer cette source</button>':''}</fieldset>`).join('')}
+  <button type="button" class="btn" data-k="addq">Ajouter une autre source</button>
+  <label class="f">Est-ce établi ?<select data-f="etabli">${opts(ETABLI,d.etabli)}</select></label>
+  <details ${more?'open':''}><summary>Plus de détails</summary>
+  <div class="row"><label class="f">Ce qui est dit<select data-f="dit">${opts(DIT,d.dit)}</select></label><label class="f">Auteur présumé ou déclaré<input data-f="auteur" maxlength="200" value="${esc(d.auteur)}" autocomplete="off"></label></div>
+  <div class="row"><label class="f">Nombre de matériels<input type="number" min="0" max="9999" step="1" data-f="materiels" value="${d.materiels??''}"></label><label class="f">Matériel utilisé<input data-f="materiel" maxlength="200" value="${esc(d.materiel)}" placeholder="drones, missiles…" autocomplete="off"></label></div>
+  ${d.lieux.map((l,i)=>`<div class="row" data-i="${i}"><label class="f">Attaques au minimum${d.lieux.length>1?`, lieu ${i+1}`:''}<input type="number" min="0" max="9999" step="1" data-l="min" value="${l.min??''}"></label><label class="f">Au maximum<input type="number" min="0" max="9999" step="1" data-l="max" value="${l.max??''}"></label></div>`).join('')}
+  <p class="mut">Minimum et maximum servent si les sources ne donnent pas le même chiffre.</p>
+  <label class="f">Notes<textarea rows="3" data-f="note" maxlength="5000">${esc(d.note)}</textarea></label></details>
+  <p class="mut">Cet événement reste dans ce navigateur. Il n’est ni envoyé, ni publié sur le site.</p>
+  <p class="everr" role="alert"></p>
+  <div class="row"><button type="button" class="btn" data-k="no">Annuler</button><button class="pri">${d.id?'Enregistrer':'Ajouter à la base'}</button></div></form>`}
+function posTxt(l){return l.lat==null?'Choisissez une localité proposée, ou montrez l’endroit sur la carte.':`Position : ${fLL([l.lat,l.lon])}${l.position=='ville'?' (centre de la localité)':''}`}
+const evErr=t=>{const p=$('evdlg').querySelector('.everr');p.textContent=t;if(t)p.scrollIntoView({block:'nearest'})};
+const intOr=v=>v.trim()===''?null:Math.round(num(v));
+// Une coordonnée saisie place toujours le lieu. Une localité connue le place aussi, sauf s'il a été montré sur la carte : le texte n'est alors que son nom.
+function findPlace(l){const c=parseCoord(l.nom);if(c){Object.assign(l,{lat:c[0],lon:c[1],position:'point',nom:near(c)});return true}
+  if(l.position=='point')return false;const v=cities.get(plain(l.nom));Object.assign(l,v?{lat:v[2],lon:v[1],position:'ville'}:{lat:null,lon:null,position:''});return false}
+$('evdlg').oninput=e=>{const t=e.target,s=t.dataset,i=t.closest('[data-i]')?.dataset.i;dirty=true;
+  if(s.f)D[s.f]=s.f=='materiels'?intOr(t.value):t.value;if(s.q)D.sources[i][s.q]=t.value;
+  if(s.l){const l=D.lieux[i];if(s.l=='nom'){l.nom=t.value;if(!parseCoord(t.value)){findPlace(l);t.closest('fieldset').querySelector('[data-pos]').textContent=posTxt(l)}}else l[s.l]=intOr(t.value)}};
+$('evdlg').onchange=e=>{const t=e.target,s=t.dataset,i=t.closest('[data-i]')?.dataset.i;
+  if(s.f=='type'){const a=EVT[t.value][2];if(!D.id&&D.lieux.every(l=>l.attaques===0||l.attaques===1))D.lieux.forEach(l=>l.attaques=a);refocus('[data-f=type]')}
+  if(s.q=='genre')refocus(`fieldset[data-i="${i}"] [data-q=genre]`);
+  if(s.l=='nom'&&findPlace(D.lieux[i])){const f=t.closest('fieldset');t.value=D.lieux[i].nom;f.querySelector('[data-pos]').textContent=posTxt(D.lieux[i])}};
+function refocus(q){const y=$('evdlg').scrollTop;formEv();$('evdlg').scrollTop=y;if(q)$('evdlg').querySelector(q)?.focus({preventScroll:true})}
+$('evdlg').onclick=e=>{const k=e.target.dataset.k,i=+e.target.closest('[data-i]')?.dataset.i;if(!k)return;if(k!='no'&&k!='map')dirty=true;
+  if(k=='addl'){D.lieux.push(newPlace());refocus(`fieldset[data-i="${D.lieux.length-1}"] [data-l=nom]`)}if(k=='rml'){D.lieux.splice(i,1);refocus('[data-k=addl]')}
+  if(k=='addq'){D.sources.push({genre:'article',titre:'',lien:''});refocus(`fieldset[data-i="${D.sources.length-1}"] [data-q=genre]`)}if(k=='rmq'){D.sources.splice(i,1);refocus('[data-k=addq]')}
+  if(k=='map')pickEv(i);if(k=='gps')gpsEv(i,e.target);if(k=='no')quitEv()};
+function quitEv(){if(dirty)ask('Abandonner la saisie ?','Ce que vous avez saisi sera perdu.','Abandonner',()=>$('evdlg').close(),'bad');else $('evdlg').close()}
+$('evdlg').addEventListener('cancel',e=>{e.preventDefault();quitEv()});
+function setPlace(i,p){const l=D.lieux[i];Object.assign(l,{lat:+p[0].toFixed(6),lon:+p[1].toFixed(6),position:'point',nom:near(p)});dirty=true}
+function pickEv(i){pickRow=i;$('evdlg').close();document.body.classList.add('drawing');$('bar').innerHTML='<div class="hint">Cliquez à l’endroit de l’événement.</div><div class="row"><button class="btn" id="evback">Revenir au formulaire</button></div>';$('evback').onclick=()=>endPick()}
+function endPick(p){const i=pickRow;pickRow=-1;document.body.classList.remove('drawing');bar();if(p)setPlace(i,p);formEv();$('evdlg').showModal();$('evdlg').querySelector(`fieldset[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
+map.on('click',e=>{if(pickRow>=0)endPick([e.latlng.lat,e.latlng.lng])});
+addEventListener('keydown',e=>{if(pickRow>=0&&e.key=='Escape'){e.stopImmediatePropagation();endPick()}},true);
+// Un autre outil choisi pendant qu'on montre un lieu : on revient d'abord au formulaire
+$('rail').addEventListener('click',e=>{if(pickRow>=0){e.stopImmediatePropagation();endPick()}},true);
+function gpsEv(i,b){const d=D;if(!navigator.geolocation)return evErr('Ce navigateur ne donne pas la position. Montrez l’endroit sur la carte.');b.disabled=true;b.textContent='Recherche…';
+  const fin=()=>{if(D===d&&$('evdlg').open)refocus()};
+  navigator.geolocation.getCurrentPosition(p=>{if(D!==d||!d.lieux[i])return;setPlace(i,[p.coords.latitude,p.coords.longitude]);fin()},()=>{fin();if(D===d&&$('evdlg').open)evErr('Position non disponible ou refusée. Montrez l’endroit sur la carte.')},{enableHighAccuracy:true,timeout:15000})}
+$('evdlg').onsubmit=e=>{e.preventDefault();const d=D;
+  if(!d.date||d.date>ago(-1)){$('evdlg').querySelector('[data-f=date]').focus();return evErr('Indiquez la date de l’événement, au plus tard aujourd’hui.')}
+  const k=d.lieux.findIndex(l=>l.lat==null);if(k>=0){$('evdlg').querySelector(`fieldset[data-i="${k}"] [data-l=nom]`).focus();return evErr('Ce lieu n’est pas reconnu. Choisissez une localité proposée, ou montrez l’endroit sur la carte.')}
+  if(d.lieux.some(l=>!(l.attaques>=0)))return evErr('Indiquez un nombre d’attaques, ou 0.');
+  if(d.lieux.some(l=>l.min!=null&&!(l.min<=l.attaques)||l.max!=null&&!(l.max>=l.attaques)))return evErr('Le nombre d’attaques doit être compris entre le minimum et le maximum.');
+  for(const q of d.sources){if(q.genre=='temoin'||q.genre=='tiers')q.lien='';if(q.lien.trim()&&!lien(q.lien))return evErr('Un lien n’est pas valide. Il doit commencer par https://')}
+  const now=new Date().toISOString(),neuf=!d.id,x=cleanEv({...d,id:d.id||crypto.randomUUID(),cree:d.cree||now,modifie:now}),i=E.liste.findIndex(o=>o.id==x.id);
+  if(i<0)E.liste.push(x);else E.liste[i]=x;E.modifs++;$('evdlg').close();const ok=saveEv();seeEv(x);
+  const cache=!evShown().includes(x);msg(!ok?NOSAVE:(neuf?'Événement ajouté à la base.':'Événement modifié.')+(cache?' Vos filtres le masquent pour l’instant.':''))};
+
+// ───────── Sauvegarde et chargement de la base
+$('evex').onclick=()=>{download({format:FORMAT,version:1,evenements:E.liste},`evenements-${ago(0)}.json`);E.modifs=0;E.copie=ago(0);saveEv();msg('La base entière est dans vos téléchargements. Ce fichier contient vos témoignages : ne le partagez que si vous le voulez.')};
+$('evim').onclick=()=>$('evfile').click();
+$('evfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{importEv(JSON.parse(await f.text()))}catch{msg('Ce fichier n’est pas une base d’événements.')}};
+// Fusion : un même événement n'est jamais compté deux fois, la version modifiée en dernier est gardée
+function importEv(j){if(j?.format!=FORMAT||!Array.isArray(j.evenements))throw 0;const avant=E.liste,m=new Map(avant.map(e=>[e.id,e]));let a=0,u=0;
+  const xs=j.evenements.map(cleanEv),ko=xs.filter(x=>!x).length;for(const x of xs){if(!x)continue;const o=m.get(x.id);if(!o)a++;else if(x.modifie>o.modifie)u++;else continue;m.set(x.id,x)}
+  E.liste=[...m.values()];if(a+u)E.modifs++;const ok=saveEv();msg(ok?`${plur(a,'événement')} ajouté${a>1?'s':''}, ${u} mis à jour.${ko?` ${ko} illisible${ko>1?'s':''}, non repris.`:''}`:NOSAVE,'Annuler',()=>{E.liste=avant;E.modifs++;saveEv()})}
+loadEv();evUI();
 </script>
 </body></html>

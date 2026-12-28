@@ -1,0 +1,8 @@
+#evts{display:grid;gap:8px}#evts p{margin:0}#evls{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto}
+#evls button{width:100%;text-align:left;padding:4px 6px;display:flex;gap:7px;align-items:center;font-size:13px}#evls i{width:11px;height:11px;flex:none;transform:rotate(45deg) scale(.8)}#evls span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evm{background:none;border:0;display:grid;place-items:center}.evm i{position:absolute;inset:3px;transform:rotate(45deg);border-radius:4px;background:#fff;border:3px solid var(--c);box-shadow:0 0 0 1.5px #fff,0 1px 5px #0007}
+.evm.probable i{background:color-mix(in srgb,var(--c) 45%,#fff)}.evm.confirme i{background:var(--c)}.evm b{position:relative;font-size:13px;line-height:1;color:#17211f}.evm.confirme b{color:#fff}
+.evc+.evc{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.evc .row{margin-top:8px}.evc,.evn{overflow-wrap:anywhere}.evn{white-space:pre-wrap}
+#evdlg{max-height:calc(100dvh - 24px);overflow:auto}#evdlg form{display:grid;gap:10px}#evdlg h2,#evdlg h3{margin:0}#evdlg h3{font-size:15px;margin-top:8px}
+#evdlg .row{justify-content:flex-start;margin:0}#evdlg form>.row:last-child{justify-content:flex-end}#evdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:10px;display:grid;gap:8px}#evdlg form>button,#evdlg fieldset>button{justify-self:start}
+#evdlg details[open]{display:grid;gap:10px}#evdlg details>*+*{margin-top:10px}#evdlg summary{cursor:pointer;font-weight:600}.everr{color:var(--bad);font-weight:600;margin:0}.everr:empty{display:none}
