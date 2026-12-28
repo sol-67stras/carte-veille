@@ -6,6 +6,8 @@ Site : https://sol-67stras.github.io/carte-veille/
 
 Les dessins restent dans le navigateur de chaque visiteur. Ils ne sont ni envoyés, ni publiés ici.
 
+Les événements ajoutés à la main suivent la même règle et forment une base séparée, décrite dans `source/EVENEMENTS.md`. Ne déposez jamais un fichier de cette base ici : le dépôt est public.
+
 ## Contenu du dépôt
 
 - `index.html` : la carte complète, en un seul fichier. C'est la page publiée par GitHub Pages.

@@ -7,3 +7,5 @@ source/heat/base_*.json
 __pycache__/
 source/test/*.geojson
 source/test/bad.json
+# Bases personnelles d'événements : jamais dans ce dépôt public
+evenements-*.json

@@ -9,6 +9,7 @@
 <input type="file" id="file" accept=".geojson,.json" hidden></header>
 <aside>
 <section><h2>Mes calques</h2><div id="layers"></div><div class="row"><button id="addlayer" class="btn">Ajouter un calque</button><button id="implayer" class="btn">Importer un calque</button></div></section>
+<section><h2>Événements</h2><div id="evts"></div></section>
 <section><h2>Fond de carte</h2><div id="bases"></div></section>
 <section><h2>Repères et anomalies</h2><div id="overs"></div></section>
 </aside>
@@ -16,6 +17,8 @@
 <main><div id="map"></div><div id="bar" hidden></div><div id="props" hidden></div>
 <div id="swipe" hidden></div><div id="sdl" class="sd" hidden></div><div id="sdr" class="sd r" hidden></div><div id="leg" hidden></div><div id="zone" hidden></div><div id="msg" role="status" hidden></div></main>
 <footer><span>Position <b id="cll">–</b></span><span>MGRS <b id="cmg">–</b></span><span>Altitude <b id="cal">–</b></span><span>Zoom <b id="czm"></b></span></footer>
+<dialog id="evdlg" aria-label="Événement"></dialog>
+<datalist id="evcity"></datalist>
 <dialog id="dlg"></dialog>
 <script>/*LIBS*/</script>
 <script>const GEO=/*GEO*/,RELIEF="/*RELIEF*/",RB=/*RB*/,RAMP=/*RAMP*/,HEAT=/*HEAT*/;</script>
