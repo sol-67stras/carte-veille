@@ -35,5 +35,6 @@ cp dist/carte.html ../index.html
 - Relief : Terrain Tiles (Mapzen, SRTM, GMTED2010, ETOPO1).
 - Plan et routes : EOX::Maps, données © OpenStreetMap.
 - Titres de presse : repérés par le projet GDELT. Chaque titre appartient à son éditeur et renvoie à son article.
+- Événements vérifiés : UCDP Candidate Events Dataset (Hegre, Croicu, Eck et Högbladh, 2020), CC BY 4.0.
 - Frontières et villes : Natural Earth.
 - Bibliothèques : Leaflet, GeographicLib, mgrs et IBM Plex Sans. Leurs licences sont dans les archives de `source/vendor/`.
