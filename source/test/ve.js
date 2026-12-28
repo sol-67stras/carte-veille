@@ -16,5 +16,6 @@ await p.uncheck('#vefl');T('sans lieu précis masqués',await ev(()=>!document.q
 await p.selectOption('#evty','f:frappe');T('filtre par type',await ev(()=>veShown().every(i=>EVT[i.y][1]=='frappe'))&&await ev(()=>veShown().length)<n0);await p.selectOption('#evty','');
 await p.uncheck('#vevu');T('masquer',await ev(()=>!document.querySelector('.vem')));await p.check('#vevu');
 T('donnée douteuse refusée',await ev(()=>cleanVe({t:'x',u:'javascript:alert(1)',la:1,lo:1,q:'2026-12-01'})===null&&cleanVe({t:'x',u:'https://a.b',la:'z',lo:1,q:'2026-12-01'})===null));
+await p.fill('#evdu','2026-11-01');await p.fill('#evau','2026-11-30');await p.waitForTimeout(200);const nu=await ev(()=>uShown().length);T('UCDP en novembre',nu>0&&await ev(()=>[...document.querySelectorAll('.uem b')].reduce((s,b)=>s+ +b.textContent,0))==nu,nu);await ev(()=>{const e=uShown();uList(e.slice(0,9),[e[0].la,e[0].lo])});await p.waitForTimeout(300);await p.screenshot({path:'v5.png'});await p.click('.vel [data-u]');T('UCDP vers le formulaire',await ev(()=>/UCDP/.test(D.note)));await p.click('[data-k=no]');
 await p.setViewportSize({width:390,height:800});await p.waitForTimeout(300);await p.screenshot({path:'v4.png'});
 console.log(bad?'ECHECS '+bad:'tout est bon');await b.close();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)})

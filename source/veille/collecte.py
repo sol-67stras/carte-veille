@@ -2,7 +2,7 @@
 """Veille automatique : relève les titres de presse, reconnaît le lieu et le type, écrit un fichier par jour.
 Usage : python3 collecte.py DOSSIER [--heures 48]
 Ne garde que le titre, le lien, la source et la date. Aucun texte d'article n'est repris. Voir VEILLE.md."""
-import argparse, concurrent.futures as cf, datetime as dt, email.utils, hashlib, html, io, json, os, re, sys, unicodedata
+import argparse, concurrent.futures as cf, csv, datetime as dt, email.utils, hashlib, html, io, json, os, re, sys, unicodedata
 import urllib.error, urllib.request, xml.etree.ElementTree as ET, zipfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -188,6 +188,25 @@ def flux(f, debut):
     return out
 
 
+def ucdp(p):
+    """Événements vérifiés par l'université d'Uppsala (candidats, CC BY 4.0), avec environ un mois de retard. Écrit p si une version est parue."""
+    base = 'https://ucdp.uu.se/downloads/'
+    noms = set(re.findall(r'candidateged/(GEDEvent_v(\d+)_[\d_]+\.csv)', lire(base).decode('utf8', 'replace')))
+    if not noms: raise ValueError('aucun fichier trouvé sur la page UCDP')
+    an = max(int(a) for _, a in noms); noms = sorted(n for n, a in noms if int(a) == an)
+    ancien = json.load(open(p, encoding='utf8')) if os.path.exists(p) else {}
+    if ancien.get('versions') == noms: return len(ancien['ev'])
+    ev = {}
+    for n in noms:
+        for x in csv.DictReader(io.StringIO(lire(base + 'candidateged/' + n, 120).decode('utf-8-sig'))):
+            if x['country'] not in ('Yemen (North Yemen)', 'Yemen', 'Saudi Arabia'): continue
+            ev[x['id']] = dict(id=x['id'], d=x['date_start'][:10], f=x['date_end'][:10], l=x['where_coordinates'][:80], la=round(float(x['latitude']), 4), lo=round(float(x['longitude']), 4),
+                               p=int(x['where_prec']), a=x['side_a'][:90], b=x['side_b'][:90], m=int(x['best']), mi=int(x['low']), ma=int(x['high']), s=x['source_office'][:80], t=x['source_headline'][:260])
+    if not ev: raise ValueError('aucun événement UCDP pour la région')
+    ecrit(p, dict(versions=noms, ev=sorted(ev.values(), key=lambda e: e['d'])))
+    return len(ev)
+
+
 # ───── Rangement
 cle = lambda t: re.sub(r'\W+', '', plat(t))[:90]
 jour = lambda i: dt.datetime.fromisoformat(i['q'].replace('Z', '+00:00')).astimezone(YEMEN).strftime('%Y-%m-%d')
@@ -249,6 +268,8 @@ def main():
             for f in cf.as_completed(fs):
                 try: r = f.result(); recus += r; bilan[fs[f]] = bilan.get(fs[f], 0) + len(r)
                 except Exception as e: erreurs.append(f'{fs[f]} : {e!r}'); bilan.setdefault(fs[f], -1)
+        try: bilan['UCDP'] = ucdp(os.path.join(a.dossier, 'ucdp.json'))
+        except Exception as e: erreurs.append(f'UCDP : {e!r}'); bilan['UCDP'] = -1
     par = {}
     for i in recus: par.setdefault(jour(i), []).append(i)
     neufs = 0
