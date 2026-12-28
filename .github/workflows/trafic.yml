@@ -1,0 +1,46 @@
+# Range chaque jour le trafic aérien de la veille dans la branche « trafic-donnees », que la carte lit.
+# Au premier lancement, reprend aussi les 120 derniers jours : comptez une à deux heures, publiées au fur et à mesure.
+# Pour arrêter : onglet Actions > Trafic aérien > « … » > Disable workflow.
+name: Trafic aérien
+on:
+  schedule:
+    - cron: '47 7,13 * * *'
+  push:
+    branches: [main]
+    paths: ['source/trafic/**', '.github/workflows/trafic.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: trafic
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet --break-system-packages numpy
+      - name: Reprendre les données précédentes
+        run: |
+          if git ls-remote --exit-code --heads origin trafic-donnees; then
+            git fetch --depth 1 origin trafic-donnees
+            git worktree add --detach ../donnees FETCH_HEAD
+          else
+            git worktree add --detach ../donnees
+            git -C ../donnees rm -rqf .
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Collecter et publier
+        run: |
+          for lot in $(seq 1 20); do
+            python3 source/trafic/collecte.py ../donnees --jours 120 --max 7
+            cp source/trafic/LICENCE-DONNEES.md ../donnees/README.md
+            cd ../donnees
+            git add -A
+            if git diff --cached --quiet; then break; fi
+            # Un seul commit, remplacé à chaque fois : le dépôt ne grossit pas tous les jours
+            git checkout -q --orphan "lot-$lot"
+            git commit -qm "Trafic au $(date -u '+%Y-%m-%d %H:%M') UTC"
+            git push -qf origin HEAD:trafic-donnees
+            cd "$GITHUB_WORKSPACE"
+          done
