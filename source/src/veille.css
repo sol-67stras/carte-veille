@@ -1,0 +1,4 @@
+#ve{display:grid;gap:6px;margin-top:4px}#ve h3{font-size:14px;margin:8px 0 0}#velx{gap:5px}#velx button{padding:3px 8px;font-size:13px}
+.vem{background:none;border:0;display:grid;place-items:center}.vem i{position:absolute;inset:0;border-radius:50%;background:var(--c);opacity:.88;border:2px solid #fff;box-shadow:0 1px 5px #0007}.vem b{position:relative;color:#fff;font-size:13px;line-height:1}
+.vem.pays i{background:#fff;opacity:.92;border:2px dashed var(--c)}.vem.pays b{color:#17211f}
+.vel{display:grid;gap:6px;overflow-wrap:anywhere}.vel p{margin:0!important}.vel ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:38vh;overflow:auto}.vel li{display:flex;gap:8px;align-items:flex-start}.vel li input{margin-top:3px;flex:none}.vel li>div{flex:1}.vel li>div>a{display:block}.vel small{color:var(--mut);display:block}.vel .row{margin:2px 0 0}

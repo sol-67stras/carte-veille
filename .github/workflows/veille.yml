@@ -1,0 +1,40 @@
+# Relève les titres de presse toutes les heures et les range dans la branche « veille-donnees », que la carte lit.
+# Pour arrêter la veille : onglet Actions > Veille automatique > « … » > Disable workflow.
+name: Veille automatique
+on:
+  schedule:
+    - cron: '23 * * * *'
+  push:
+    branches: [main]
+    paths: ['source/veille/**', '.github/workflows/veille.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: veille
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reprendre les relevés précédents
+        run: |
+          if git ls-remote --exit-code --heads origin veille-donnees; then
+            git fetch --depth 1 origin veille-donnees
+            git worktree add --detach ../donnees FETCH_HEAD
+          else
+            git worktree add --detach ../donnees
+            git -C ../donnees rm -rqf .
+          fi
+      - name: Relever les titres
+        run: python3 source/veille/collecte.py ../donnees --heures 48
+      - name: Publier
+        working-directory: ../donnees
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Un seul commit, remplacé à chaque relevé : le dépôt ne grossit pas toutes les heures
+          git checkout -q --orphan releve
+          git add -A
+          git commit -qm "Relevé du $(date -u '+%Y-%m-%d %H:%M') UTC"
+          git push -qf origin HEAD:veille-donnees

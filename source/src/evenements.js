@@ -18,7 +18,7 @@ function cleanEv(x){
   const lieux=(Array.isArray(x.lieux)?x.lieux:[]).filter(l=>l&&l.lat!=null&&l.lon!=null&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180).slice(0,50).map(l=>{const n=int(l.attaques)??0,a=int(l.min),b=int(l.max);return{nom:s(l.nom,200),lat:+l.lat,lon:+l.lon,position:one(l.position,{ville:1,point:1},'point'),attaques:n,min:a==null?null:Math.min(a,n),max:b==null?null:Math.max(b,n)}});
   if(!lieux.length||!/^\d{4}-\d\d-\d\d$/.test(x.date)||isNaN(Date.parse(x.date)))return null;
   return{id:/^[\w-]{6,40}$/.test(x.id)?x.id:uid(),origine:one(x.origine,{manuel:1,veille:1},'manuel'),type:one(x.type,EVT,'autre'),titre:s(x.titre,300),date:x.date,heure:/^([01]\d|2[0-3]):[0-5]\d$/.test(x.heure)?x.heure:'',fuseau:'+03:00',lieux,auteur:s(x.auteur,200),dit:one(x.dit,DIT,''),etabli:one(x.etabli,ETABLI,'non'),materiel:s(x.materiel,200),materiels:int(x.materiels),
-    sources:(Array.isArray(x.sources)?x.sources:[]).filter(Boolean).slice(0,50).map(q=>({genre:one(q.genre,SRC,'article'),titre:s(q.titre,300),lien:lien(q.lien)})),note:s(x.note,5000),cree:s(x.cree,30),modifie:s(x.modifie,30)}}
+    sources:(Array.isArray(x.sources)?x.sources:[]).filter(Boolean).slice(0,300).map(q=>({genre:one(q.genre,SRC,'article'),titre:s(q.titre,300),lien:lien(q.lien)})),note:s(x.note,5000),cree:s(x.cree,30),modifie:s(x.modifie,30)}}
 function lien(v){try{const u=new URL(String(v||'').trim());return/^https?:$/.test(u.protocol)?u.href.slice(0,2000):''}catch{return''}}
 function loadEv(){try{const j=JSON.parse(localStorage.getItem(EKEY));if(j)E={liste:(j.evenements||[]).map(cleanEv).filter(Boolean),modifs:+j.modifs||0,copie:String(j.copie||'')}}catch{}}
 function saveEv(){let ok=true;try{localStorage.setItem(EKEY,JSON.stringify({evenements:E.liste,modifs:E.modifs,copie:E.copie}))}catch{ok=false}evUI();return ok}
@@ -61,7 +61,7 @@ $('evts').innerHTML=`<button class="pri" id="evadd">Ajouter un événement</butt
 <p id="evnb" role="status"></p><ul id="evls"></ul><p class="mut" id="evsv"></p>
 <div class="row"><button class="btn" id="evex">Sauvegarder la base</button><button class="btn" id="evim">Charger une base</button></div>
 <input type="file" id="evfile" accept=".json" hidden>`;
-function evUI(){drawEv();const es=evShown(),n=E.liste.length,filtre=evF.du||evF.au||evF.type;
+function evUI(){drawEv();document.dispatchEvent(new Event('evts'));const es=evShown(),n=E.liste.length,filtre=evF.du||evF.au||evF.type;
   $('evnb').innerHTML=!n?'Aucun événement pour l’instant.':!es.length?'Aucun événement avec ces filtres.':`<b>${plur(es.length,'événement')}</b>${filtre?` sur ${n}`:''}, ${fSum(evSum(es))}`;
   $('evls').innerHTML=es.slice(0,200).map(e=>`<li><button data-ev="${e.id}"><i style="background:${FAM[EVT[e.type][1]][1]}"></i><span>${fr(e.date)} · ${esc(evTitle(e))}</span></button></li>`).join('')+(es.length>200?'<li class="mut">Affinez les filtres pour voir la suite.</li>':'');
   $('evsv').textContent='Visible par vous seul, dans ce navigateur. '+(E.modifs?`${plur(E.modifs,'changement')} à sauvegarder dans un fichier.`:E.copie?`Dernière sauvegarde le ${fr(E.copie)}.`:'');
