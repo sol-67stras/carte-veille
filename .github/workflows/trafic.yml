@@ -21,7 +21,9 @@ jobs:
       - run: python3 -m pip install --quiet --break-system-packages numpy
       - name: Reprendre les données précédentes
         run: |
-          if git ls-remote --exit-code --heads origin trafic-donnees; then
+          # Si GitHub ne répond pas, cette ligne arrête tout : on ne repart jamais de zéro par erreur
+          deja=$(git ls-remote --heads origin trafic-donnees)
+          if [ -n "$deja" ]; then
             git fetch --depth 1 origin trafic-donnees
             git worktree add --detach ../donnees FETCH_HEAD
           else
