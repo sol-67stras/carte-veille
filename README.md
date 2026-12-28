@@ -10,6 +10,8 @@ Les événements ajoutés à la main suivent la même règle et forment une base
 
 La veille automatique relève chaque heure des titres de presse et les place sur la carte. Elle est décrite dans `source/VEILLE.md`.
 
+« Voir une journée » limite la carte à un jour et compose un bulletin : événements validés, puis titres encore à trier. Le bulletin est fait dans le navigateur, il n'est pas publié.
+
 ## Contenu du dépôt
 
 - `index.html` : la carte complète, en un seul fichier. C'est la page publiée par GitHub Pages.

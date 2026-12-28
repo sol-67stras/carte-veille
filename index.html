@@ -738,6 +738,15 @@ dialog{border:0;border-radius:10px;padding:22px;max-width:560px;width:calc(100% 
 .vem{background:none;border:0;display:grid;place-items:center}.vem i{position:absolute;inset:0;border-radius:50%;background:var(--c);opacity:.88;border:2px solid #fff;box-shadow:0 1px 5px #0007}.vem b{position:relative;color:#fff;font-size:13px;line-height:1}
 .vem.pays i{background:#fff;opacity:.92;border:2px dashed var(--c)}.vem.pays b{color:#17211f}
 .vel{display:grid;gap:6px;overflow-wrap:anywhere}.vel p{margin:0!important}.vel ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:38vh;overflow:auto}.vel li{display:flex;gap:8px;align-items:flex-start}.vel li input{margin-top:3px;flex:none}.vel li>div{flex:1}.vel li>div>a{display:block}.vel small{color:var(--mut);display:block}.vel .row{margin:2px 0 0}
+#jr{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px}#jr h3{font-size:14px;margin:0}#jr .row{gap:5px;flex-wrap:nowrap}#jr .row+.row{flex-wrap:wrap}#jr .row+.row button{padding:3px 8px;font-size:13px}#jr input{flex:1}#jr [aria-pressed=true]{background:var(--acc);color:#fff}
+#vevx summary{cursor:pointer;font-weight:600}#vevx[open]>*+*{margin-top:6px}#vevx .row{gap:5px}#vevx .row button{padding:3px 8px;font-size:13px}
+#bul{max-width:760px;max-height:calc(100dvh - 24px);overflow:auto;overflow-wrap:anywhere}#bul .row{margin:0;justify-content:flex-start}#bul h2{margin:16px 0 4px;font-size:22px}#bul h3{font-size:17px;margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--line)}#bul p{margin:0 0 8px}
+#bul article{border-left:4px solid var(--c);padding:2px 0 2px 12px;margin:12px 0}#bul article .row{margin-top:6px}
+#bul section{margin:14px 0 0;padding:0;border:0}#bul section .row{justify-content:space-between}#bul h4{margin:0;font-size:15px;flex:1}#bul h4 span{font-weight:400;color:var(--mut);font-size:13px}#bul section .btn{padding:3px 10px;font-size:13px}
+#bul ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:9px}#bul li>a{display:block}#bul small{display:block;color:var(--mut);font-size:13px}#bul summary{cursor:pointer;color:var(--acc);font-weight:600}#bul .bfin{margin:18px 0 12px}
+@media print{body:has(#bul[open]){display:block;height:auto;overflow:visible}body:has(#bul[open])>*:not(#bul){display:none!important}html:has(#bul[open]){height:auto}
+#bul[open]{position:static!important;max-width:none;width:auto;max-height:none;overflow:visible;box-shadow:none;padding:0;margin:0}#bul button{display:none}#bul::backdrop{display:none}#bul article,#bul li{break-inside:avoid}}
+#jr p{margin:0}
 </style></head><body>
 <header><h1>Carte Arabie saoudite et Yémen</h1><span id="save" role="status"></span>
 <button id="undo" title="Ctrl+Z">Annuler</button><button id="redo" title="Ctrl+Y">Rétablir</button>
@@ -755,6 +764,7 @@ dialog{border:0;border-radius:10px;padding:22px;max-width:560px;width:calc(100% 
 <footer><span>Position <b id="cll">–</b></span><span>MGRS <b id="cmg">–</b></span><span>Altitude <b id="cal">–</b></span><span>Zoom <b id="czm"></b></span></footer>
 <dialog id="evdlg" aria-label="Événement"></dialog>
 <datalist id="evcity"></datalist>
+<dialog id="bul" aria-labelledby="bult"></dialog>
 <dialog id="dlg"></dialog>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1210,7 +1220,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   if(addMode)return addLayers(p);if(!P.entities.length)return replaceAll(p);
   const d=$('dlg');d.innerHTML=`<h2>Que faire de ce fichier ?</h2><p>Vous avez déjà des dessins sur la carte. Le fichier contient ${plur(p.layers.length,'calque')} et ${plur(p.entities.length,'entité')}.</p><div class="row"><button class="btn" data-x="0">Annuler</button><button class="btn bad" data-x="2">Remplacer ma carte</button><button class="pri" data-x="1">Ajouter à ma carte</button></div>`;d.onclick=null;d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{d.close();if(b.dataset.x==1)addLayers(p);if(b.dataset.x==2)replaceAll(p)});d.showModal()};
 $('new').onclick=()=>{const go=()=>{P=blank();sel.clear();setTool('select');commit()};P.entities.length?ask('Commencer une nouvelle carte ?','Les dessins affichés seront retirés. Enregistrez-les d’abord si vous voulez les garder.','Nouvelle carte',go,'bad'):go()};
-$('help').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Aide</h2><dl><dt>Dessiner</dt><dd>Choisissez d’abord un calque à gauche, puis un outil. Le dessin s’ajoute au calque entouré en vert.</dd><dt>Modifier</dt><dd>Avec Sélection, cliquez sur une entité. Déplacez ses ronds blancs, ou changez ses valeurs à droite. Un clic droit sur un rond retire ce sommet.</dd><dt>Tout voir ensemble</dt><dd>Chaque calque dont l’œil est ouvert s’affiche sur la même carte.</dd><dt>Azimuts</dt><dd>Ils sont comptés depuis le nord géographique, dans le sens des aiguilles d’une montre. Un clic près d’un point existant s’y accroche.</dd><dt>Chercher une anomalie</dt><dd>Choisissez un fond daté, cochez Comparer avec une autre date, puis faites glisser la barre blanche. </dd><dt>Sources de chaleur</dt><dd>Une source est dite habituelle si une chaleur y a été vue au moins ${HEAT.min} jours, sur au moins 4 mois différents, à 2 ou 3 km près, entre le ${fr(HEAT.from)} et le ${fr(HEAT.to)}. Elle reste signalée en orange si sa puissance dépasse nettement son niveau courant. Une source inhabituelle peut être un feu agricole, un incendie ou une nouvelle torchère : ce n’est pas une preuve de frappe.</dd><dt>Événements</dt><dd>Ajouter un événement sert à noter ce que vous avez vu ou lu, même sans article. Un losange blanc est non vérifié, clair il est probable, plein il est confirmé. Un chiffre indique plusieurs événements au même endroit. La base reste dans ce navigateur et n’est pas dans le fichier Enregistrer : utilisez Sauvegarder la base, puis Charger une base pour la retrouver ou la copier sur un autre appareil.</dd><dt>Garder son travail</dt><dd>La carte reste dans ce navigateur, sur cet ordinateur. Cliquez sur Enregistrer pour garder toute la carte dans un fichier.</dd><dt>Ranger un calque</dt><dd>Choisissez le calque, cliquez sur Exporter ce calque, vérifiez le fichier dans vos téléchargements, puis supprimez le calque. Importer un calque le remet sur la carte sans toucher au reste.</dd></dl><div class="row"><button class="pri">Fermer</button></div>`;d.querySelector('button').onclick=()=>d.close();d.showModal()};
+$('help').onclick=()=>{const d=$('dlg');d.innerHTML=`<h2>Aide</h2><dl><dt>Dessiner</dt><dd>Choisissez d’abord un calque à gauche, puis un outil. Le dessin s’ajoute au calque entouré en vert.</dd><dt>Modifier</dt><dd>Avec Sélection, cliquez sur une entité. Déplacez ses ronds blancs, ou changez ses valeurs à droite. Un clic droit sur un rond retire ce sommet.</dd><dt>Tout voir ensemble</dt><dd>Chaque calque dont l’œil est ouvert s’affiche sur la même carte.</dd><dt>Azimuts</dt><dd>Ils sont comptés depuis le nord géographique, dans le sens des aiguilles d’une montre. Un clic près d’un point existant s’y accroche.</dd><dt>Chercher une anomalie</dt><dd>Choisissez un fond daté, cochez Comparer avec une autre date, puis faites glisser la barre blanche. </dd><dt>Sources de chaleur</dt><dd>Une source est dite habituelle si une chaleur y a été vue au moins ${HEAT.min} jours, sur au moins 4 mois différents, à 2 ou 3 km près, entre le ${fr(HEAT.from)} et le ${fr(HEAT.to)}. Elle reste signalée en orange si sa puissance dépasse nettement son niveau courant. Une source inhabituelle peut être un feu agricole, un incendie ou une nouvelle torchère : ce n’est pas une preuve de frappe.</dd><dt>Événements</dt><dd>Ajouter un événement sert à noter ce que vous avez vu ou lu, même sans article. Un losange blanc est non vérifié, clair il est probable, plein il est confirmé. Un chiffre indique plusieurs événements au même endroit. La base reste dans ce navigateur et n’est pas dans le fichier Enregistrer : utilisez Sauvegarder la base, puis Charger une base pour la retrouver ou la copier sur un autre appareil.</dd><dt>Voir une journée</dt><dd>Choisissez un jour dans Événements : la carte montre les événements validés ce jour-là, et les titres à trier si vous le demandez. Lire le bulletin affiche les événements validés du jour et, à part, les titres de presse encore à trier. Les journées sont celles du Yémen.</dd><dt>Garder son travail</dt><dd>La carte reste dans ce navigateur, sur cet ordinateur. Cliquez sur Enregistrer pour garder toute la carte dans un fichier.</dd><dt>Ranger un calque</dt><dd>Choisissez le calque, cliquez sur Exporter ce calque, vérifiez le fichier dans vos téléchargements, puis supprimez le calque. Importer un calque le remet sur la carte sans toucher au reste.</dd></dl><div class="row"><button class="pri">Fermer</button></div>`;d.querySelector('button').onclick=()=>d.close();d.showModal()};
 
 // ───────── Démarrage
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){P=clean(s);last=JSON.stringify(P)}}catch{}
@@ -1255,7 +1265,7 @@ function drawEv(){evG.clearLayers();if(!evF.vu)return;const gs=[];
   for(const g of gs){const es=[...g.es],fs=new Set(es.map(e=>EVT[e.type][1])),c=fs.size>1?'#17211f':FAM[[...fs][0]][1],et=es.some(e=>e.etabli=='confirme')?'confirme':es.some(e=>e.etabli=='probable')?'probable':'non',n=es.length;
     L.marker(g.ll,{pane:'evt',title:n>1?plur(n,'événement'):evTitle(es[0]),riseOnHover:true,icon:L.divIcon({className:'evm '+et,iconSize:[24,24],html:`<i style="--c:${c}"></i><b>${n>1?n:''}</b>`})}).on('click',v=>{if(tool!='select'||zone)return;L.DomEvent.stopPropagation(v);showEv(es,g.ll)}).addTo(evG)}}
 map.on('zoomend',drawEv);
-function card(e){const s=evSum([e]),r=[];
+function corps(e){const s=evSum([e]),r=[];
   r.push(`${fr(e.date)}${e.heure?` à ${e.heure} (heure du Yémen)`:''}`);if(e.titre)r.push(EVT[e.type][0]);
   if(s[2])r.push(`<b>${fSum(s)}</b>`);if(e.materiels!=null||e.materiel)r.push('Matériel : '+[e.materiels,esc(e.materiel)].filter(x=>x!=null&&x!=='').join(' '));
   r.push(...e.lieux.map(l=>`${esc(l.nom)||fLL([l.lat,l.lon])}${l.position=='ville'?' (centre de la localité)':''}${e.lieux.length>1&&l.attaques?` : ${plur(l.attaques,'attaque')}`:''}`));
@@ -1263,7 +1273,8 @@ function card(e){const s=evSum([e]),r=[];
   r.push('État : '+ETABLI[e.etabli].toLowerCase());
   for(const q of e.sources)r.push('Source : '+(q.lien?`<a href="${esc(q.lien)}" target="_blank" rel="noopener noreferrer">${esc(q.titre)||SRC[q.genre]}</a>`:({temoin:'témoin direct',tiers:'récit d’un tiers'}[q.genre]||SRC[q.genre])+(q.titre?', '+esc(q.titre):'')));
   if(e.note)r.push(`<span class="evn">${esc(e.note)}</span>`);
-  return`<div class="evc"><b>${esc(evTitle(e))}</b><br>${r.join('<br>')}<div class="row"><button class="btn" data-ed="${e.id}">Modifier</button><button class="btn bad" data-rm="${e.id}">Supprimer</button></div></div>`}
+  return`<b>${esc(evTitle(e))}</b><br>${r.join('<br>')}`}
+const card=e=>`<div class="evc">${corps(e)}<div class="row"><button class="btn" data-ed="${e.id}">Modifier</button><button class="btn bad" data-rm="${e.id}">Supprimer</button></div></div>`;
 function showEv(es,ll){const x=document.createElement('div');x.innerHTML=es.map(card).join('');
   x.onclick=v=>{const d=v.target.dataset;if(d.ed){map.closePopup();openEv(E.liste.find(e=>e.id==d.ed))}if(d.rm){map.closePopup();dropEv(d.rm)}};
   L.popup({maxWidth:300,minWidth:220,maxHeight:Math.max(160,map.getSize().y-120)}).setLatLng(ll).setContent(x).openOn(map)}
@@ -1371,8 +1382,8 @@ loadEv();evUI();
 
 // ───────── Veille automatique : titres de presse relevés par source/veille/collecte.py
 // Un titre n'est pas un événement. Il reste « à trier » jusqu'à ce qu'il soit rattaché à un événement de la base (par son lien) ou écarté.
-const VURL='https://raw.githubusercontent.com/sol-67stras/carte-veille/veille-donnees/',VKEY=KEY+'-veille-ecartes',VMAX=62;
-const ve={vu:true,flou:true,idx:VEILLE?.index||null,jours:new Map(Object.entries(VEILLE?.jours||{})),ecartes:new Set(),essai:false,charge:false},veG=L.layerGroup().addTo(map);
+const VURL='https://raw.githubusercontent.com/sol-67stras/carte-veille/veille-donnees/',VKEY=KEY+'-veille-ecartes',VMAX=62,VRET=31;
+const ve={vu:true,flou:true,idx:VEILLE?.index||null,jours:new Map(Object.entries(VEILLE?.jours||{})),ecartes:new Set(),essai:false,charge:false,cours:new Set(),rates:new Set(),vieux:new Set()},veG=L.layerGroup().addTo(map);
 pane('veille',605,1);
 try{ve.ecartes=new Set(JSON.parse(localStorage.getItem(VKEY))||[])}catch{}
 const saveVe=()=>{try{localStorage.setItem(VKEY,JSON.stringify([...ve.ecartes].slice(-20000)))}catch{msg('Le navigateur refuse de garder les titres écartés.')}};
@@ -1383,18 +1394,28 @@ function cleanVe(i){if(!i||typeof i.t!='string'||!lien(i.u)||!isFinite(i.la)||!i
   return{id:String(i.id||i.u).slice(0,60),t:i.t.slice(0,300),u:lien(i.u),s:String(i.s||'').slice(0,60),q:i.q,l:String(i.l||'').slice(0,80),la:+i.la,lo:+i.lo,p:i.p,y:Object.hasOwn(EVT,i.y)?i.y:'autre',v:Object.hasOwn(DIT,i.v)?i.v:'',g:i.g,n:Math.min(999,+i.n||0),a:(Array.isArray(i.a)?i.a:[]).slice(0,8).filter(x=>Array.isArray(x)&&lien(x[1])).map(x=>[String(x[0]).slice(0,60),lien(x[1])])}}
 for(const[j,l]of ve.jours)ve.jours.set(j,l.map(cleanVe).filter(Boolean));
 
-// Sans date choisie dans les filtres : hier et aujourd'hui
-const vePer=()=>evF.du||evF.au?[evF.du||'0000',evF.au||'9999']:[ago(1),ago(0)];
+// Les journées sont celles du Yémen (UTC+3), comme dans le relevé. Sans date choisie dans les filtres : hier et aujourd'hui
+const jy=n=>new Date(Date.now()+108e5-n*864e5).toISOString().slice(0,10);
+const vePer=()=>evF.du||evF.au?[evF.du||'0000',evF.au||'9999']:[jy(1),jy(0)];
 const veDispo=()=>{const[a,b]=vePer();return Object.keys(ve.idx?.jours||{}).filter(j=>j>=a&&j<=b).sort().slice(-VMAX)};
 async function veGet(f){const r=await fetch(VURL+f,{cache:'no-cache',referrerPolicy:'no-referrer'});if(!r.ok)throw r.status;return r.json()}
 async function veLoad(neuf){if(ve.charge)return;ve.charge=true;
-  try{if(neuf||!ve.essai){ve.essai=true;try{const x=await veGet('index.json');if(x?.jours){if(ve.idx&&x.maj!=ve.idx.maj)for(const j of Object.keys(x.jours))if(x.jours[j]!=ve.idx.jours?.[j])ve.jours.delete(j);ve.idx=x;ve.ligne=true}}catch{ve.ligne=false}}
-    if(ve.ligne)await Promise.all(veDispo().filter(j=>!ve.jours.has(j)).map(async j=>{try{ve.jours.set(j,(await veGet(j+'.json')).map(cleanVe).filter(Boolean))}catch{}}))
-  }finally{ve.charge=false;veUI()}}
+  try{if(neuf||!ve.essai){ve.essai=true;try{const x=await veGet('index.json');if(x?.jours){if(ve.idx&&x.maj!=ve.idx.maj)for(const j of Object.keys(x.jours))if(x.jours[j]!=ve.idx.jours?.[j])ve.vieux.add(j);ve.idx=x;ve.ligne=true}}catch{ve.ligne=false}}
+  }finally{ve.charge=false}
+  await veJours(veDispo());veUI();await veJours(veAnciens());veUI()}
+// Un jour déjà lu reste affiché pendant sa mise à jour, ou si elle échoue
+async function veJours(js){if(ve.ligne)await Promise.all(js.filter(j=>(!ve.jours.has(j)||ve.vieux.has(j))&&!ve.cours.has(j)).map(async j=>{ve.cours.add(j);
+  try{ve.jours.set(j,(await veGet(j+'.json')).map(cleanVe).filter(Boolean));ve.vieux.delete(j);ve.rates.delete(j)}catch{ve.rates.add(j)}finally{ve.cours.delete(j)}}))}
 const okType=y=>!evF.type||evF.type==y||evF.type=='f:'+EVT[y][1];
 const veLiens=()=>new Set(E.liste.flatMap(e=>e.sources.map(q=>q.lien)));
 const vePer1=()=>veDispo().flatMap(j=>ve.jours.get(j)||[]).filter(i=>okType(i.y)&&(ve.flou||i.p!='pays'));
 const veShown=()=>{const g=veLiens();return vePer1().filter(i=>!ve.ecartes.has(i.id)&&!g.has(i.u))};
+// Journées affichées mais pas encore lues : en cours, ou en échec
+const veManque=cours=>!!ve.ligne&&veDispo().some(j=>!ve.jours.has(j)&&ve.rates.has(j)!=cours);
+// Tous les titres d'une journée encore à trier, sans tenir compte des filtres
+const veReste=(j,g=veLiens())=>(ve.jours.get(j)||[]).filter(i=>!ve.ecartes.has(i.id)&&!g.has(i.u));
+// Journées d'avant-hier et plus anciennes, relues pour que leurs titres non triés restent signalés
+const veAnciens=()=>Object.keys(ve.idx?.jours||{}).filter(j=>j<jy(1)&&j>=jy(VRET)).sort().reverse();
 
 // ───────── Pastilles : le chiffre est le nombre de titres, pas d'attaques
 function drawVe(){veG.clearLayers();if(!ve.vu)return;const par=new Map;
@@ -1406,11 +1427,13 @@ function mode(a){const m={};let b=a[0];for(const x of a)if((m[x]=(m[x]||0)+1)>(m
 map.on('zoomend',drawVe);
 
 const veH=q=>new Date(q).toLocaleString('fr-FR',{timeZone:'Asia/Riyadh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const veHa=q=>veH(q).replace(/,? /,' à ');
 const trad=i=>i.g=='fr'?'':` · <a href="https://translate.google.com/?sl=${i.g=='ar'?'ar':'en'}&amp;tl=fr&amp;op=translate&amp;text=${encodeURIComponent(i.t)}" target="_blank" rel="noopener noreferrer">Traduire</a>`;
+const veTitre=i=>`<a href="${esc(i.u)}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(i.t)}</a>
+  <small>${esc(i.s)} · ${veH(i.q)} · ${EVT[i.y][0]}${i.v?' · '+DIT[i.v].toLowerCase():''}${i.p=='article'?' · lieu déduit de l’article':''}${trad(i)}${i.n?`<br>Même titre sur ${i.n+(i.n>1?' autres sites':' autre site')}`+(i.a.length?' : '+i.a.map(a=>`<a href="${esc(a[1])}" target="_blank" rel="noopener noreferrer">${esc(a[0])}</a>`).join(', '):''):''}</small>`;
 function veList(xs,ll,nom){xs=[...xs].sort((a,b)=>b.q.localeCompare(a.q));const x=document.createElement('div');x.className='vel';
   x.innerHTML=`<b>${esc(nom)}</b><p class="mut">${plur(xs.length,'titre')} à trier. Plusieurs titres peuvent parler du même événement : cochez-les pour les réunir.</p>
-  <label class="opt"><input type="checkbox" data-all><span>Tout cocher</span></label><ul>${xs.slice(0,300).map((i,k)=>`<li><input type="checkbox" data-i="${k}" id="vei${k}" aria-label="Sélectionner ce titre"><div><a href="${esc(i.u)}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(i.t)}</a>
-  <small>${esc(i.s)} · ${veH(i.q)} · ${EVT[i.y][0]}${i.v?' · '+DIT[i.v].toLowerCase():''}${i.p=='article'?' · lieu déduit de l’article':''}${trad(i)}${i.n?`<br>Même titre sur ${plur(i.n,'autre site')}`+(i.a.length?' : '+i.a.map(a=>`<a href="${esc(a[1])}" target="_blank" rel="noopener noreferrer">${esc(a[0])}</a>`).join(', '):''):''}</small></div></li>`).join('')}</ul>
+  <label class="opt"><input type="checkbox" data-all><span>Tout cocher</span></label><ul>${xs.slice(0,300).map((i,k)=>`<li><input type="checkbox" data-i="${k}" id="vei${k}" aria-label="Sélectionner ce titre"><div>${veTitre(i)}</div></li>`).join('')}</ul>
   <div class="row"><button class="pri" data-ok disabled>Créer un événement</button><button class="btn" data-no disabled>Écarter</button></div>`;
   const sel=()=>[...x.querySelectorAll('[data-i]:checked')].map(c=>xs[c.dataset.i]);
   x.onchange=e=>{if('all' in e.target.dataset)x.querySelectorAll('[data-i]').forEach(c=>c.checked=e.target.checked);const n=sel().length;x.querySelector('[data-ok]').disabled=x.querySelector('[data-no]').disabled=!n;x.querySelector('[data-ok]').textContent='Créer un événement'+(n>1?` avec ces ${n} titres`:'')};
@@ -1427,19 +1450,85 @@ function veEvent(s){const type=mode(s.map(i=>i.y)),pr=s.filter(i=>i.p!='pays'),l
 {const d=document.createElement('div');d.id='ve';d.innerHTML=`<h3>Titres de presse à trier</h3>
 <label class="opt"><input type="checkbox" id="vevu" checked><span>Afficher les pastilles<small>Le chiffre est le nombre de titres, pas d’attaques</small></span></label>
 <label class="opt"><input type="checkbox" id="vefl" checked><span>Inclure les titres sans lieu précis<small>Pastilles en pointillé, au milieu du pays</small></span></label>
-<p id="venb" role="status"></p><div class="row" id="velx"></div><p class="mut" id="vemaj"></p><button class="btn" id="veraz" hidden>Remettre les titres écartés</button><h3>Ma base</h3>`;$('evty').closest('label').after(d)}
-$('vevu').onchange=e=>{ve.vu=e.target.checked;drawVe()};$('vefl').onchange=e=>{ve.flou=e.target.checked;veUI()};
-$('veraz').onclick=()=>{ve.ecartes.clear();saveVe();veUI()};
+<p id="venb" role="status"></p><div class="row" id="velx"></div><details id="vevx" hidden><summary></summary><div class="row"></div><p class="mut"></p><button class="btn" id="vetout">Tout écarter</button></details><p class="mut" id="vemaj"></p><button class="btn" id="veraz" hidden>Remettre les titres écartés</button><h3>Ma base</h3>`;$('evty').closest('label').after(d)}
+$('vevu').onchange=e=>{ve.vu=e.target.checked;veUI()};$('vefl').onchange=e=>{ve.flou=e.target.checked;veUI()};
+const veEcarter=(ids,oui)=>{for(const i of ids)oui?ve.ecartes.add(i):ve.ecartes.delete(i);saveVe();veUI()};
+const veRemis=()=>vePer1().filter(i=>ve.ecartes.has(i.id)).map(i=>i.id);
+$('veraz').onclick=()=>{const ids=veRemis();veEcarter(ids,false);msg(`${plur(ids.length,'titre')} de nouveau à trier.`,'Annuler',()=>veEcarter(ids,true))};
+$('vetout').onclick=()=>{const g=veLiens(),ids=veAnciens().flatMap(j=>veReste(j,g)).map(i=>i.id);ask('Écarter les titres plus anciens ?',`${plur(ids.length,'titre')} d’avant hier ne seront plus signalés. Vos événements ne changent pas.`,'Écarter',()=>{veEcarter(ids,true);msg(`${plur(ids.length,'titre')} écarté${ids.length>1?'s':''}.`,'Annuler',()=>veEcarter(ids,false))})};
+$('vevx').onclick=e=>{const j=e.target.closest('[data-j]')?.dataset.j;if(j)voirJour(j,true)};
 function veUI(){const xs=veShown(),[a,b]=vePer(),lx={};for(const i of xs)if(i.p!='pays')(lx[i.l]??=[]).push(i);
   const per=!evF.du&&!evF.au?'hier et aujourd’hui':a==b?`le ${fr(a)}`:evF.du&&evF.au?`du ${fr(a)} au ${fr(b)}`:evF.du?`depuis le ${fr(a)}`:`jusqu’au ${fr(b)}`;
   const js=Object.keys(ve.idx?.jours||{}).sort();
-  $('venb').innerHTML=xs.length?`<b>${plur(xs.length,'titre')}</b> ${per}`:ve.charge?'Chargement des titres…':!js.length?'La veille automatique n’a pas encore de données.':vePer1().length?`Tous les titres sont triés (${per}).`:`Aucun titre ${per}. La veille couvre du ${fr(js[0])} au ${fr(js.at(-1))}.`;
+  $('venb').innerHTML=xs.length?`<b>${plur(xs.length,'titre')}</b> ${per}`:(ve.charge||veManque(true))?'Chargement des titres…':veManque(false)?'Des titres n’ont pas pu être chargés. Rechargez la page pour réessayer.':!js.length?'La veille automatique n’a pas encore de données.':vePer1().length?`Tous les titres sont triés (${per}).`:`Aucun titre ${per}. La veille couvre du ${fr(js[0])} au ${fr(js.at(-1))}.`;
   $('velx').innerHTML=Object.entries(lx).sort((p,q)=>q[1].length-p[1].length).slice(0,8).map(([l,v])=>`<button class="btn" data-l="${esc(l)}">${esc(l)} <b>${v.length}</b></button>`).join('');
-  $('vemaj').textContent=ve.idx?.maj?`Dernier relevé le ${veH(ve.idx.maj).replace(' ',' à ').replace(',','')}, heure du Yémen.${ve.ligne?'':' Relevé enregistré dans ce fichier.'}`:'';
-  $('veraz').hidden=!ve.ecartes.size;drawVe()}
-$('velx').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const xs=veShown().filter(i=>i.l==b.dataset.l&&i.p!='pays');if(!xs.length)return;if(tool!='select')setTool('select');const ll=[xs[0].la,xs[0].lo];if(!ve.vu)$('vevu').checked=ve.vu=true;map.setView(ll,Math.max(map.getZoom(),8),{animate:false});drawVe();veList(xs,ll,b.dataset.l)};
+  $('vemaj').textContent=ve.idx?.maj?`Dernier relevé le ${veHa(ve.idx.maj)}, heure du Yémen.${ve.ligne?'':' Relevé enregistré dans ce fichier.'}`:'';
+  const g=veLiens(),an=veAnciens(),vx=an.map(j=>[j,veReste(j,g).length]).filter(v=>v[1]),nv=vx.reduce((s,v)=>s+v[1],0),d=$('vevx');d.hidden=!nv;
+  d.querySelector('summary').textContent=`${plur(nv,'titre')} plus ancien${nv>1?'s':''} encore à trier`;d.querySelector('div').innerHTML=vx.map(([j,n])=>`<button class="btn" data-j="${j}">${fr(j).slice(0,5)} <b>${n}</b></button>`).join('');
+  d.querySelector('p').textContent='Cliquez sur une date pour voir cette journée.'+(js[0]<jy(VRET)?` Les titres de plus de ${VRET} jours sont gardés aussi, mais pas comptés ici : choisissez leur date.`:'');
+  const nr=veRemis().length;$('veraz').hidden=!nr;$('veraz').textContent=nr>1?`Remettre les ${nr} titres écartés`:'Remettre le titre écarté';drawVe();document.dispatchEvent(new Event('veille'))}
+$('velx').onclick=e=>{const b=e.target.closest('[data-l]');if(b)veLieu(veShown().filter(i=>i.l==b.dataset.l&&i.p!='pays'),b.dataset.l)};
+function veLieu(xs,nom){if(!xs.length)return;if(tool!='select')setTool('select');const ll=[xs[0].la,xs[0].lo];if(!ve.vu)$('vevu').checked=ve.vu=true;map.setView(ll,xs[0].p=='pays'?6:Math.max(map.getZoom(),8),{animate:false});drawVe();veList(xs,ll,nom)}
 document.addEventListener('evts',()=>{veUI();veLoad()});
 setInterval(()=>{if(!document.hidden&&!map._popup?.isOpen())veLoad(true)},9e5);
 veUI();veLoad();
+// ───────── Une journée : choix du jour (carte et panneau) et bulletin
+// Le jour choisi n'est pas un filtre de plus : il règle les dates « Du » et « Au », donc la carte, la liste et la veille suivent.
+const jourVu=()=>evF.du&&evF.du==evF.au?evF.du:'';
+const jLong=j=>new Date(j+'T12:00Z').toLocaleDateString('fr-FR',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const jPlus=(j,n)=>new Date(Date.parse(j)+n*864e5).toISOString().slice(0,10);
+function voirJour(j,titres=false){if(j&&(j<'2000'||j>jy(0))){$('jrd').value=jourVu();msg('Choisissez un jour passé, ou aujourd’hui.');return}
+  // Une journée montre d'abord les événements validés : les titres à trier s'ajoutent à la demande
+  if(!j)veVoir(true);else if(titres||!jourVu())veVoir(titres);
+  evF.du=evF.au=$('evdu').value=$('evau').value=j;map.closePopup();evUI();
+  const ps=j&&evF.vu?evShown().flatMap(e=>e.lieux.map(l=>[l.lat,l.lon])):[];if(ps.length&&!ps.every(p=>map.getBounds().contains(p)))map.fitBounds(ps,{maxZoom:8,padding:[60,60],animate:false})}
+const veVoir=v=>{$('vevu').checked=ve.vu=v};
+
+{const d=document.createElement('div');d.id='jr';d.innerHTML=`<h3>Voir une journée</h3>
+<div class="row"><button class="btn" data-p="-1" aria-label="Jour précédent">‹</button><input type="date" id="jrd" aria-label="Jour à afficher"><button class="btn" data-p="1" aria-label="Jour suivant">›</button></div>
+<div class="row"><button class="btn" data-v="0">Aujourd’hui</button><button class="btn" data-v="1">Hier</button><button class="btn" id="jrx" data-v="">Toutes les dates</button></div>
+<p id="jrn" role="status" hidden></p><button class="btn" id="jrt" hidden></button><button class="pri" id="jrb"></button>`;$('evadd').after(d)}
+$('jr').onclick=e=>{const d=e.target.dataset;if(d.p)voirJour(jPlus(jourVu()||jy(0),+d.p));if(d.v!=null)voirJour(d.v&&jy(+d.v))};
+$('jrd').onchange=e=>voirJour(e.target.value);
+$('jrb').onclick=()=>{if(!jourVu())voirJour(jy(0));bulN=null;bulUI(true);$('bul').showModal();$('bul').scrollTop=0};
+$('jrt').onclick=()=>{veVoir(!ve.vu);veUI()};
+function jrUI(){const j=jourVu(),h=jy(0);$('jrd').value=j;$('jrd').max=h;$('jr').querySelector('[data-p="1"]').disabled=!j||j>=h;$('jrx').hidden=!evF.du&&!evF.au;
+  for(const n of[0,1])$('jr').querySelector(`[data-v="${n}"]`).setAttribute('aria-pressed',j==jy(n));
+  const n=evShown().length,m=E.liste.filter(e=>e.date==j).length,t=j?veShown().length:0;$('jrn').hidden=!j;$('jrt').hidden=!t;
+  $('jrn').innerHTML=!m?'Aucun événement validé ce jour-là.':`<b>${plur(m,'événement')} validé${m>1?'s':''}</b>${n<m?`, dont ${n} avec le type choisi`:''}`;
+  $('jrt').textContent=ve.vu?'Masquer les titres à trier':`Montrer aussi ${t>1?`les ${t} titres`:'le titre'} à trier`;
+  $('jrb').textContent=j&&j!=h?`Lire le bulletin du ${fr(j)}`:'Lire le bulletin d’aujourd’hui'}
+
+// ───────── Bulletin : les événements de la base d'abord ; les titres de presse à part, car ils ne sont pas vérifiés
+let bulN=null,bulH='';
+const parLieu=xs=>{const m=new Map;for(const i of xs){const k=i.l+(i.p=='pays'?', lieu non précisé':'');(m.get(k)||m.set(k,[]).get(k)).push(i)}
+  return[...m].map(([k,v])=>[k,v.sort((a,b)=>b.n-a.n||b.q.localeCompare(a.q))]).sort((a,b)=>b[1].length-a[1].length)};
+function bulEtat(j,js){
+  if(ve.jours.has(j))return'';
+  if(!js.length)return ve.charge?'Chargement des titres…':ve.ligne===false?'La veille automatique ne répond pas, ou n’a pas encore de données.':'La veille automatique n’a pas encore de données.';
+  if(!ve.idx.jours[j])return j<js[0]?`La veille a commencé le ${fr(js[0])} : aucun titre n’a été relevé avant.`:'Aucun titre relevé pour cette journée.';
+  return ve.rates.has(j)&&!ve.cours.has(j)?'Les titres de cette journée n’ont pas pu être chargés. <button class="btn" data-re>Réessayer</button>':ve.ligne===false?'Les titres de cette journée ne sont pas disponibles hors ligne.':'Chargement des titres…'}
+function bulUI(force){const b=$('bul'),j=jourVu();if(!j||!force&&!b.open)return;
+  const es=E.liste.filter(e=>e.date==j).sort((a,b)=>(a.heure||'99').localeCompare(b.heure||'99')),js=Object.keys(ve.idx?.jours||{}).sort(),xs=veReste(j),tot=(ve.jours.get(j)||[]).length,gs=parLieu(xs),etat=bulEtat(j,js),fam={};
+  for(const e of es){const f=FAM[EVT[e.type][1]][0];fam[f]=(fam[f]||0)+1}
+  const notes=[j==jy(0)?`Journée en cours${ve.idx?.maj&&ve.jours.has(j)?`, titres relevés le ${veHa(ve.idx.maj)} (heure du Yémen)`:''}.`:'',j==js[0]?'Premier jour de la veille : les titres peuvent être incomplets.':''].filter(Boolean).join(' ');
+  const h=`<div class="row bnav"><button class="btn" data-p="-1">‹ Jour précédent</button><button class="btn" data-p="1" ${j>=jy(0)?'disabled':''}>Jour suivant ›</button><button class="btn" data-pr>Imprimer ou PDF</button><button class="pri" data-x>Voir la carte</button></div>
+  <h2 id="bult">Bulletin du ${jLong(j)}</h2>${notes?`<p class="mut">${notes}</p>`:''}
+  <h3>Événements validés</h3>${es.length?`<p><b>${plur(es.length,'événement')}</b>, ${fSum(evSum(es))}. ${Object.entries(fam).map(([f,n])=>`${f} : ${n}`).join(' · ')}</p>
+  ${es.map(e=>`<article style="--c:${FAM[EVT[e.type][1]][1]}">${corps(e)}<div class="row"><button class="btn" data-ev="${e.id}">Voir sur la carte</button></div></article>`).join('')}`:'<p>Aucun événement validé pour cette journée.</p>'}
+  <h3>Titres de presse à trier</h3>${etat?`<p>${etat}</p>`:!tot?'<p>Aucun titre relevé pour cette journée.</p>':!xs.length?`<p>Tous les titres de cette journée sont triés (${tot}).</p>`:`<p><b>${plur(xs.length,'titre')}</b> sur ${tot}, ${plur(gs.length,'lieu').replace(/lieus$/,'lieux')}.</p>
+  <p class="mut">Relevés automatiquement et non vérifiés : ce ne sont pas des faits confirmés. Plusieurs titres peuvent parler du même événement, et la date est celle de la parution. Les plus repris sont en premier.</p>
+  ${gs.map(([k,v],n)=>{const li=v.map(i=>`<li>${veTitre(i)}</li>`);return`<section><div class="row"><h4>${esc(k)} <span>${plur(v.length,'titre')}</span></h4><button class="btn" data-g="${n}">Trier</button></div><ul>${li.slice(0,3).join('')}</ul>${li.length>3?`<details data-k="${esc(k)}"><summary>${li.length>4?`Voir les ${li.length-3} autres`:'Voir l’autre titre'}</summary><ul>${li.slice(3).join('')}</ul></details>`:''}</section>`}).join('')}
+  <div class="row bfin"><button class="btn" data-ec>${xs.length>1?`Écarter les ${xs.length} titres restants`:'Écarter le titre restant'}</button></div>`}
+  ${bulN?.j==j?`<p role="status">${plur(bulN.ids.length,'titre')} écarté${bulN.ids.length>1?'s':''}. <button class="btn" data-an>Annuler</button></p>`:''}
+  <p class="mut">Ce bulletin est composé dans votre navigateur et n’est pas publié. Il peut contenir vos témoignages : relisez-le avant de le partager.</p>`;
+  if(h==bulH&&!force)return;bulH=h;const y=b.scrollTop,ou=new Set([...b.querySelectorAll('details[open]')].map(d=>d.dataset.k));b.innerHTML=h;if(!force)b.querySelectorAll('details').forEach(d=>d.open=ou.has(d.dataset.k));b.scrollTop=y;
+  b.onclick=v=>{const t=v.target.closest('button'),d=t?.dataset;if(!d)return;
+    if('x' in d)b.close();if('pr' in d)print();if(d.p){voirJour(jPlus(j,+d.p));b.scrollTop=0}
+    if('re' in d)veLoad();if('ec' in d){bulN={j,ids:xs.map(i=>i.id)};veEcarter(bulN.ids,true)}if('an' in d){const ids=bulN.ids;bulN=null;veEcarter(ids,false)}
+    if(d.g){b.close();veLieu(gs[d.g][1],gs[d.g][0])}
+    if(d.ev){const e=E.liste.find(e=>e.id==d.ev);b.close();if(e){seeEv(e);showEv([e],[e.lieux[0].lat,e.lieux[0].lon])}}}}
+document.addEventListener('veille',()=>{jrUI();bulUI()});
+jrUI();
 </script>
 </body></html>

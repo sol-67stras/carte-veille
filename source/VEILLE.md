@@ -2,9 +2,9 @@
 
 `veille/collecte.py` relève les titres de presse, `src/veille.js` les affiche. Tests : `python3 build.py DOSSIER && cd test && node ve.js`.
 
-**Principe :** un titre n'est pas un événement. Les pastilles comptent des titres à trier. Seuls les événements validés dans le formulaire entrent dans la base et dans les statistiques. Un titre est « trié » quand son lien figure dans les sources d'un événement, ou quand il a été écarté.
+**Principe :** un titre n'est pas un événement. Les pastilles comptent des titres à trier. Seuls les événements validés dans le formulaire entrent dans la base et dans les statistiques. Un titre est « trié » quand son lien figure dans les sources d'un événement, ou quand il a été écarté. Les titres non triés des 31 derniers jours restent comptés dans le panneau, même hors de la période affichée.
 
-**Fonctionnement :** `.github/workflows/veille.yml` lance la collecte toutes les heures. Les fichiers vont dans la branche `veille-donnees` : `index.json` (dernier relevé, nombre de titres par jour) et un fichier `AAAA-MM-JJ.json` par jour (heure du Yémen). GitHub peut retarder un relevé, et suspend les tâches planifiées d'un dépôt resté 60 jours sans activité.
+**Fonctionnement :** `.github/workflows/veille.yml` lance la collecte toutes les heures. Les fichiers vont dans la branche `veille-donnees` : `index.json` (dernier relevé, nombre de titres par jour) et un fichier `AAAA-MM-JJ.json` par jour (heure du Yémen). La collecte ajoute des titres et n'efface aucun jour : il n'y a pas de durée de conservation. GitHub peut retarder un relevé, et suspend les tâches planifiées d'un dépôt resté 60 jours sans activité.
 
 **Source :** [GDELT](https://www.gdeltproject.org/), fichiers GKG 2.1 publiés tous les quarts d'heure, titres en arabe, anglais et français. `veille/flux.json` accepte aussi des flux RSS (`nom`, `url`, `langue`, `pays`).
 
