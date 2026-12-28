@@ -119,7 +119,7 @@ function avUI(){const J=avS?.trajectoires||[];
   <label class="opt"><input type="checkbox" data-v="mil" ${V.mil?'checked':''}><span>Militaires seulement<small>Selon une base publique. Beaucoup volent sans être visibles</small></span></label>
   <p class="mut" id="avinfo" role="status">${esc(avInfo)}</p>
   <div class="avl"><span>${avSvg(ACOL[0])}Civil ou non précisé</span><span>${avSvg(ACOL[1])}Militaire</span><span><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="url(#hach)"/></svg>Aucun récepteur</span></div>
-  <p class="avert">Dans les zones hachurées, dont Djeddah et le Yémen, aucune source gratuite ne capte les avions. Un ciel vide n’y veut rien dire.</p>
+  <p class="avert">Dans les zones hachurées, dont Djeddah et le Yémen, aucune des sources gratuites testées ne capte les avions. Un ciel vide n’y veut rien dire.</p>
   <div class="row"><button class="btn" data-vb="fr24">Comparer sur Flightradar24</button></div></div>`:'')+`<div class="row" style="margin-top:6px"><button class="btn" data-vb="stat">Statistiques du trafic</button></div>`}
 $('avions').onclick=e=>{const m=e.target.dataset.vm,b=e.target.dataset.vb;if(m&&m!=V.mode){V.mode=m;say('');avUI();avStart()}
   if(b=='stat')avStats();if(b=='fr24'){const c=map.getCenter();open(`https://www.flightradar24.com/${c.lat.toFixed(2)},${c.lng.toFixed(2)}/${Math.round(map.getZoom())}`,'_blank','noopener')}};

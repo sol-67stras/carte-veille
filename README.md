@@ -6,6 +6,10 @@ Site : https://sol-67stras.github.io/carte-veille/
 
 Les dessins restent dans le navigateur de chaque visiteur. Ils ne sont ni envoyés, ni publiés ici.
 
+Les événements ajoutés à la main suivent la même règle et forment une base séparée, décrite dans `source/EVENEMENTS.md`. Ne déposez jamais un fichier de cette base ici : le dépôt est public.
+
+La veille automatique relève chaque heure des titres de presse et les place sur la carte. Elle est décrite dans `source/VEILLE.md`.
+
 ## Contenu du dépôt
 
 - `index.html` : la carte complète, en un seul fichier. C'est la page publiée par GitHub Pages.
@@ -37,5 +41,6 @@ Tests : `cd source/test && node avions.js DOSSIER`, avec une copie de la branche
 - Avions en direct : FlyItalyADSB, CC BY-SA 4.0. Historique : adsb.lol et ses contributeurs, ODbL 1.0.
 - Relief : Terrain Tiles (Mapzen, SRTM, GMTED2010, ETOPO1).
 - Plan et routes : EOX::Maps, données © OpenStreetMap.
+- Titres de presse : repérés par le projet GDELT. Chaque titre appartient à son éditeur et renvoie à son article.
 - Frontières et villes : Natural Earth.
 - Bibliothèques : Leaflet, GeographicLib, mgrs et IBM Plex Sans. Leurs licences sont dans les archives de `source/vendor/`.
