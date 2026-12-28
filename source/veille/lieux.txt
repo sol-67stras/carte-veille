@@ -1,0 +1,113 @@
+# nom affiché | lat | lon | pays | niveau | variantes (minuscules, sans accents) ; « ? » = ambigu, exige un mot de la région dans le titre
+# niveaux : v localité ou site, c capitale souvent citée pour désigner un gouvernement, r région ou mer, p pays
+Sanaa|15.369|44.191|YE|c|sanaa,sana'a,صنعاء
+Aéroport de Sanaa|15.476|44.220|YE|v|sanaa airport,sana'a airport,sanaa international airport,aeroport de sanaa,مطار صنعاء
+Aden|12.786|45.019|YE|v|aden,عدن
+Hodeïda|14.798|42.954|YE|v|hodeidah,hodeida,hudaydah,hudaida,hodeyda,hodeïda,الحديدة
+Ras Isa|15.124|42.600|YE|v|ras isa,ras issa,raas isa,راس عيسى
+Salif|15.311|42.672|YE|v|salif,saleef,الصليف
+Taëz|13.578|44.021|YE|v|taiz,taizz,ta'izz,taez,تعز
+Mokha|13.320|43.250|YE|v|mokha,mukha,makha,mocha?,moka?,المخا,المخاء
+Marib|15.462|45.325|YE|v|marib,mareb,ma'rib,مارب
+Saada|16.940|43.764|YE|v|saada?,saadah,sadah?,sa'ada,sa'dah,صعدة
+Dhamar|14.543|44.405|YE|v|dhamar,thamar,ذمار
+Ibb|13.967|44.183|YE|v|ibb?,محافظة اب,مدينة اب
+Al Bayda|13.985|45.573|YE|v|al-bayda?,al bayda?,al-baydha,al baydha,bayda?,محافظة البيضاء
+Rada|14.414|44.838|YE|v|radaa,rada'a,rada'?,رداع
+Ataq|14.538|46.832|YE|v|ataq,عتق?
+Moukalla|14.542|49.124|YE|v|mukalla,moukalla,المكلا
+Seiyoun|15.943|48.788|YE|v|seiyun,sayun,say'un,seyoun,seiyoun,سييون,سيون
+Tarim|16.057|48.996|YE|v|tarim?,تريم
+Ach-Chihr|14.761|49.607|YE|v|al-shihr,ash shihr,al-dhabba,dhabba,الشحر,الضبة
+Al Ghaydah|16.208|52.176|YE|v|al-ghaydah,al ghaydah,ghaydah,الغيضة
+Nishtun|15.815|52.200|YE|v|nishtun,نشطون
+Socotra|12.500|53.900|YE|r|socotra,soqotra,سقطرى
+Zinjibar|13.128|45.380|YE|v|zinjibar,زنجبار
+Lahij|13.057|44.884|YE|v|lahij,lahj,لحج
+Al Dhale|13.696|44.731|YE|v|al-dhale,al dhale,dhale,dhalea,ad dali,الضالع
+Amran|15.659|43.944|YE|v|amran?,محافظة عمران
+Hajjah|15.694|43.606|YE|v|hajjah,محافظة حجة
+Haradh|16.408|43.080|YE|v|haradh?,haradh,حرض?
+Midi|16.322|42.813|YE|v|ميناء ميدي,ميدي?
+Al Mahwit|15.470|43.545|YE|v|mahwit,المحويت
+Al Hazm|16.164|44.777|YE|v|al-hazm,al hazm?,الحزم?
+Kamaran|15.350|42.590|YE|v|kamaran?,كمران
+Zabid|14.195|43.315|YE|v|zabid?,زبيد
+Al Khokha|13.808|43.251|YE|v|khokha,khawkhah,الخوخة
+Hays|13.931|43.482|YE|v|حيس
+Al Jarrahi|14.128|43.374|YE|v|al-jarrahi,الجراحي
+Bayt al-Faqih|14.516|43.324|YE|v|bayt al-faqih,beit al-faqih,بيت الفقيه
+Al Abr|16.134|47.243|YE|v|al-abr?,العبر?
+Al Wadiah|17.080|47.130|YE|v|al-wadiah,wadia crossing,الوديعة
+Shabwa Balhaf|13.988|48.180|YE|v|balhaf,بلحاف
+Yafa|13.870|45.230|YE|v|yafa?,yafea,يافع
+Harib|14.930|45.500|YE|v|harib?,حريب
+Sirwah|15.450|45.020|YE|v|sirwah,صرواح
+Kitaf|17.030|44.100|YE|v|kitaf,كتاف
+Razih|16.850|43.290|YE|v|razih,رازح
+Al Buqa|17.400|44.650|YE|v|al-buqa,البقع
+Al Jawf (Yémen)|16.500|45.300|YE|r|al-jawf?,al jawf?,jawf?,jouf?,الجوف?
+Hadramaout|15.900|48.900|YE|r|hadramawt,hadhramaut,hadramout,hadramaout,hadhramout,حضرموت
+Mahra|16.700|51.600|YE|r|al-mahra,al-mahrah,mahra,المهرة
+Chabwa|14.700|46.900|YE|r|shabwa,shabwah,chabwa,شبوة
+Abyan|13.700|46.200|YE|r|abyan,ابين
+Raymah|14.680|43.700|YE|r|raymah,raimah,ريمة
+Riyad|24.713|46.675|SA|c|riyadh,riyad,riad,الرياض
+Aéroport de Riyad|24.958|46.699|SA|v|riyadh airport,king khalid airport,king khalid international airport,مطار الملك خالد
+Djeddah|21.543|39.173|SA|v|jeddah,jiddah,djeddah,yeda,جدة
+La Mecque|21.423|39.826|SA|v|mecca?,makkah,la mecque,مكة,مكة المكرمة
+Médine|24.468|39.614|SA|v|medina?,madinah,medine,المدينة المنورة
+Taëf|21.271|40.416|SA|v|taif,taef,الطائف
+Abha|18.216|42.505|SA|v|abha,ابها
+Khamis Mushait|18.306|42.729|SA|v|khamis mushait,khamis mushayt,khamis mushyt,خميس مشيط
+Jizan|16.889|42.551|SA|v|jizan,jazan,jizane,jazane,جازان,جيزان
+Najran|17.493|44.128|SA|v|najran,nadjran,نجران
+Sharurah|17.476|47.112|SA|v|sharurah,sharoura,شرورة
+Yanbu|24.089|38.064|SA|v|yanbu,yanbou,في ينبع,ميناء ينبع,بينبع,مصفاة ينبع,مدينة ينبع
+Rabigh|22.798|39.035|SA|v|rabigh,رابغ
+Dammam|26.434|50.103|SA|v|dammam,الدمام
+Dhahran|26.288|50.114|SA|v|dhahran,الظهران
+Khobar|26.217|50.197|SA|v|khobar,مدينة الخبر
+Jubail|27.005|49.660|SA|v|jubail,joubail,jubayl,الجبيل
+Ras Tanura|26.644|50.159|SA|v|ras tanura,ras tannurah,راس تنورة
+Abqaiq|25.935|49.670|SA|v|abqaiq,buqayq,بقيق
+Khurais|25.070|48.190|SA|v|khurais,khurays,خريص
+Ras al-Khair|27.480|49.240|SA|v|ras al-khair,ras al khair,راس الخير
+Qatif|26.565|49.996|SA|v|qatif,القطيف
+Al-Ahsa|25.383|49.587|SA|v|al-ahsa,al-hasa,hofuf,الاحساء,الهفوف
+Tabuk|28.384|36.566|SA|v|tabuk,tabouk,تبوك
+Neom|28.000|35.200|SA|v|neom,نيوم
+Haïl|27.522|41.691|SA|v|hail?,ha'il,حائل
+Buraydah|26.326|43.975|SA|v|buraidah,buraydah,qassim,بريدة,القصيم
+Al-Kharj|24.155|47.312|SA|v|al-kharj,al kharj,prince sultan air base,الخرج
+Hafar al-Batin|28.434|45.964|SA|v|hafar al-batin,hafr al-batin,حفر الباطن
+Arar|30.975|41.038|SA|v|arar?,عرعر
+Sakaka|29.970|40.206|SA|v|sakaka,سكاكا
+Bisha|20.000|42.600|SA|v|bisha?,بيشة
+Al-Baha|20.013|41.468|SA|v|al-baha,al baha,الباحة
+Al-Ula|26.609|37.923|SA|v|alula?,al-ula?,العلا?
+Chaybah|22.510|53.970|SA|v|shaybah,shaybah oil field,الشيبة?
+Asir|18.900|42.700|SA|r|asir,aseer,عسير?
+Province de l'Est|25.000|49.800|SA|r|saudi eastern province,eastern province?,المنطقة الشرقية?
+Bab el-Mandeb|12.583|43.333|XX|r|bab al-mandab,bab el-mandeb,bab al-mandeb,bab el mandeb,bab al mandab,bab-el-mandeb,باب المندب
+Mer Rouge|17.500|40.300|XX|r|red sea?,mer rouge?,البحر الاحمر?
+Golfe d'Aden|12.300|47.700|XX|r|gulf of aden,golfe d'aden,خليج عدن
+Mer d'Arabie|15.000|56.500|XX|r|arabian sea?,mer d'arabie?,بحر العرب?
+Détroit d'Ormuz|26.560|56.250|XX|r|strait of hormuz?,hormuz?,detroit d'ormuz?,ormuz?,مضيق هرمز?
+Eilat|29.557|34.952|IL|v|eilat?,ايلات?
+Tel Aviv|32.085|34.782|IL|v|tel aviv?,tel-aviv?,تل ابيب?
+Mascate|23.588|58.383|OM|v|muscat?,mascate?,مسقط?
+Abou Dabi|24.454|54.377|AE|c|abu dhabi?,abou dabi?,ابوظبي?,ابو ظبي?
+Dubaï|25.205|55.271|AE|v|dubai?,دبي?
+Doha|25.286|51.531|QA|c|doha?,الدوحة?
+Koweït|29.376|47.977|KW|c|kuwait city?
+Manama|26.228|50.586|BH|c|manama?,المنامة?
+Bagdad|33.315|44.366|IQ|c|baghdad?,bagdad?,بغداد?
+Téhéran|35.689|51.389|IR|c|tehran?,teheran?,طهران?
+Le Caire|30.044|31.236|EG|c|cairo?,le caire?,القاهرة?
+Suez|29.967|32.550|EG|v|suez canal?,canal de suez?,قناة السويس?
+Amman|31.954|35.911|JO|v|in amman?,a amman?,في عمان الاردن?
+Djibouti|11.588|43.145|DJ|v|djibouti?,جيبوتي?
+Port-Soudan|19.616|37.216|SD|v|port sudan?,port-soudan?,بورتسودان?
+Yémen|15.900|47.300|YE|p|yemen,yemeni,yemenis,yemen's,yemenite,yemenites,houthi,houthis,huthi,huthis,houthist,ansar allah,ansarallah,ansarullah,اليمن,يمن,يمني,يمنية,اليمني,اليمنية,اليمنيين,اليمنيون,حوثي,الحوثي,الحوثيين,الحوثيون,الحوثية,انصار الله
+Arabie saoudite|23.600|44.600|SA|p|saudi,saudis,saudi-led,ksa,arabie saoudite,saoudien,saoudiens,saoudienne,saoudiennes,السعودية,السعودي,السعوديين,المملكة العربية السعودية,التحالف العربي
