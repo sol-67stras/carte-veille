@@ -12,6 +12,8 @@ La veille automatique relève chaque heure des titres de presse et les place sur
 
 « Voir une journée » limite la carte à un jour et compose un bulletin : événements validés, puis titres encore à trier. Le bulletin est fait dans le navigateur, il n'est pas publié.
 
+« Film et frise » montre jour par jour les dessins datés et les événements validés, puis en fait une vidéo MP4 ou une image de la frise. Tout est fabriqué dans le navigateur, rien n'est envoyé. Une ligne de front qui bouge est une suite d'entités de même champ `serie`, chacune valable jusqu'au début de la suivante. Code : `source/src/film.js`. Tests : `cd source/test && node film.js` (demande `ffmpeg`).
+
 ## Contenu du dépôt
 
 - `index.html` : la carte complète, en un seul fichier. C'est la page publiée par GitHub Pages.
@@ -46,4 +48,5 @@ Tests : `cd source/test && node avions.js DOSSIER`, avec une copie de la branche
 - Titres de presse : repérés par le projet GDELT. Chaque titre appartient à son éditeur et renvoie à son article.
 - Événements vérifiés : UCDP Candidate Events Dataset (Hegre, Croicu, Eck et Högbladh, 2020), CC BY 4.0.
 - Frontières et villes : Natural Earth.
-- Bibliothèques : Leaflet, GeographicLib, mgrs et IBM Plex Sans. Leurs licences sont dans les archives de `source/vendor/`.
+- Films : les sources du fond sont inscrites dans l'image. Avec le fond satellite, le film garde la licence CC BY-NC-SA 4.0.
+- Bibliothèques : Leaflet, GeographicLib, mgrs, mp4-muxer et IBM Plex Sans. Leurs licences sont dans les archives de `source/vendor/`.

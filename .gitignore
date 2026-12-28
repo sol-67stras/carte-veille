@@ -10,3 +10,4 @@ source/test/bad.json
 # Bases personnelles d'événements : jamais dans ce dépôt public
 evenements-*.json
 source/test/*.pdf
+source/test/*.mp4
