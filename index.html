@@ -776,6 +776,8 @@ main.film{--fh:290px}main.film #map{bottom:var(--fh)}main.film #bar,.film .lbl{d
 .film .upane,.film .leaflet-evt-pane,.film .leaflet-veille-pane{visibility:hidden}
 #filmd{max-width:820px;max-height:calc(100dvh - 24px);overflow:auto}#filmd>*+*{margin-top:12px}#filmd canvas,#filmd video{display:block;width:100%;border:1px solid var(--line);border-radius:6px}#filmd p{margin:0}#filmd p+p{margin-top:6px}#filmd progress{width:100%;height:14px;accent-color:var(--acc)}#filmd .row{margin-bottom:0}
 @media(max-width:820px){body:has(main.film) aside{display:none}body:has(main.film){grid-template-rows:52px minmax(0,1fr) 0 0}main.film{--fh:min(360px,58%)}#filmp{--g:84px;overflow-y:auto}#fc{margin-left:0}#fn{display:none}#ff{flex:none;overflow:visible}#fj{min-width:0;font-size:15px;width:100%;order:-1}main.film #props{bottom:calc(var(--fh) + 8px)}}
+
+#insd{max-width:none;width:calc(100% - 32px);height:calc(100dvh - 32px);max-height:none;padding:14px;flex-direction:column;gap:10px}#insd[open]{display:flex}#insd h2{margin:0 auto 0 0;font-size:18px}#insd .row{margin:0}#insd p{margin:0}#insd iframe{flex:1;width:100%;border:1px solid var(--line);border-radius:6px}
 </style></head><body>
 <header><h1>Carte Arabie saoudite et Yémen</h1><span id="save" role="status"></span>
 <button id="undo" title="Ctrl+Z">Annuler</button><button id="redo" title="Ctrl+Y">Rétablir</button>
@@ -784,6 +786,7 @@ main.film{--fh:290px}main.film #map{bottom:var(--fh)}main.film #bar,.film .lbl{d
 <aside>
 <section><h2>Mes calques</h2><div id="layers"></div><div class="row"><button id="addlayer" class="btn">Ajouter un calque</button><button id="implayer" class="btn">Importer un calque</button></div></section>
 <section><h2>Événements</h2><div id="evts"></div></section>
+<section><h2>Zones de contrôle</h2><button class="btn" id="insb">Voir la carte de l’INSS</button><p class="mut">Zones houthies et pro-saoudiennes au Yémen, selon l’INSS (Tel-Aviv)</p></section>
 <section><h2>Fond de carte</h2><div id="bases"></div></section>
 <section><h2>Repères et anomalies</h2><div id="overs"></div></section>
 <section><h2>Trafic aérien</h2><div id="avions"></div></section>
@@ -797,6 +800,7 @@ main.film{--fh:290px}main.film #map{bottom:var(--fh)}main.film #bar,.film .lbl{d
 <datalist id="evcity"></datalist>
 <dialog id="bul" aria-labelledby="bult"></dialog>
 <dialog id="filmd" aria-labelledby="filmt"></dialog>
+<dialog id="insd" aria-labelledby="inst"></dialog>
 <dialog id="dlg"></dialog>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -3927,5 +3931,13 @@ $('fe').onclick=async()=>{fPause();fEcran();if(fNb()*F.vit>600)return msg('Le fi
       et(`Le film est prêt (${nf(b.size/1e6,1)} Mo). Regardez-le, puis enregistrez-le.${co[0]=='vp9'?' Ce navigateur n’a pas pu utiliser le format le plus courant : pour un film lisible partout, refaites-le avec Chrome ou Edge.':''}`);d.querySelector('[data-x]').textContent='Fermer';go.textContent='Enregistrer le film';go.disabled=false;go.onclick=()=>fDescendre(b,nom)}
     catch(e){console.error(e);if(vif()){et('Le film n’a pas pu être créé. Essayez avec Chrome ou Edge, ou une période plus courte.');go.disabled=$('fti').disabled=$('ffo').disabled=false}}};
   d.showModal();base()};
+
+// ───────── Carte de l'INSS : affichée telle quelle, avec l'accord écrit de son auteur et le crédit demandé.
+// Il ne partage pas ses données : ne pas lire les tracés depuis son service. Rien n'est chargé avant le clic.
+const INSS='https://experience.arcgis.com/experience/1d8cf31ed7de4dfbabdc3fd3eb5735d7';
+$('insb').onclick=()=>{const d=$('insd');d.innerHTML=`<div class="row"><h2 id="inst">Zones de contrôle au Yémen, carte de l’INSS</h2><a class="btn" href="${INSS}" target="_blank" rel="noopener noreferrer" style="padding:6px 10px;border-radius:6px;border:1px solid var(--line)">Ouvrir dans un onglet</a><button class="pri">Fermer</button></div>
+  <p class="mut">Carte : Stéphane Cohen, <a href="https://www.inss.org.il/publication/map-houthi-yemen/" target="_blank" rel="noopener noreferrer">INSS, Institute for National Security Studies</a>. Sa date de mise à jour est écrite dans son titre. Cette carte est indépendante de la vôtre : elle n’entre ni dans vos calques, ni dans vos films.</p>
+  <iframe src="${INSS}" title="Carte Yemen Conflict de l’INSS" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{d.innerHTML=''};d.showModal()};
 </script>
 </body></html>

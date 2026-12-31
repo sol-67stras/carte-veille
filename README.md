@@ -47,6 +47,7 @@ Tests : `cd source/test && node avions.js DOSSIER`, avec une copie de la branche
 - Plan et routes : EOX::Maps, données © OpenStreetMap.
 - Titres de presse : repérés par le projet GDELT. Chaque titre appartient à son éditeur et renvoie à son article.
 - Événements vérifiés : UCDP Candidate Events Dataset (Hegre, Croicu, Eck et Högbladh, 2020), CC BY 4.0.
+- Zones de contrôle : carte « Yemen Conflict » de l'INSS (Stéphane Cohen), affichée telle quelle avec son accord. Ses données ne sont pas partagées et ne doivent pas être extraites.
 - Frontières et villes : Natural Earth.
 - Films : les sources du fond sont inscrites dans l'image. Avec le fond satellite, le film garde la licence CC BY-NC-SA 4.0.
 - Bibliothèques : Leaflet, GeographicLib, mgrs, mp4-muxer et IBM Plex Sans. Leurs licences sont dans les archives de `source/vendor/`.
