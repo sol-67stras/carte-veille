@@ -13,4 +13,7 @@ if len(sys.argv)>1:
     lj=lambda f:json.load(open(os.path.join(sys.argv[1],f),encoding='utf8'))
     idx=lj('index.json'); veille=json.dumps({'index':{k:idx[k] for k in('maj','jours')},'jours':{j:lj(j+'.json') for j in idx['jours']},'ucdp':lj('ucdp.json') if os.path.exists(os.path.join(sys.argv[1],'ucdp.json')) else None},ensure_ascii=False).replace('<','\\u003c')
 for k,v in {'/*CSS*/':css,'/*LIBS*/':libs,'/*GEO*/':rd('data/geo.json'),'/*RELIEF*/':'data:image/webp;base64,'+b6('data/relief.webp'),'/*RB*/':rd('data/relief_bounds.json'),'/*RAMP*/':rd('data/ramp.json').strip(),'/*HEAT*/':rd('data/heat.json'),'/*APP*/':rd('src/app.js')+rd('src/evenements.js')+rd('src/veille.js')+rd('src/ucdp.js')+rd('src/bulletin.js')+rd('src/avions.js')+rd('src/film.js')+rd('src/inss.js'),'/*INSS*/':rd('data/inss.json').strip(),'/*VEILLE*/':veille}.items(): h=h.replace(k,v,1)
+# Les scripts partagent le même espace de noms : une fonction en double écraserait l'autre sans erreur
+import re,collections; dbl=[k for k,n in collections.Counter(re.findall(r'^(?:async )?function\*? *(\w+)',''.join(open(p,encoding='utf8').read()+'\n' for p in glob.glob(R+'src/*.js')),re.M)).items() if n>1]
+if dbl: raise SystemExit('Fonctions définies deux fois : '+', '.join(dbl))
 os.makedirs(R+'dist',exist_ok=True); open(R+'dist/carte.html','w',encoding='utf8').write(h); print(len(h)//1024,'Ko')

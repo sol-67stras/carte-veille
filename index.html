@@ -3761,7 +3761,7 @@ function fForme(e,t){const n=fNext(e);if(!n)return{e,g:memo('g'+e.id,()=>e.type=
 const FORMES={rond:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0Z',carre:'M4 4h16v16H4Z',triangle:'M12 3 22 20H2Z',losange:'M12 2 22 12 12 22 2 12Z',croix:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',etoile:'m12 2 3 7 7 .6-5.4 4.7L18.3 22 12 17.8 5.7 22l1.7-7.7L2 9.6 9 9Z'};
 const police=(x,g,t)=>x.font=`${g} ${t}px ${POLICE}`;
 function court(x,s,w){if(x.measureText(s).width<=w)return s;let a=0,b=s.length;while(a<b){const m=a+b+1>>1;x.measureText(s.slice(0,m)+'…').width<=w?a=m:b=m-1}return s.slice(0,a).trimEnd()+'…'}
-function trace(x,c,ferme){x.beginPath();c.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));if(ferme)x.closePath()}
+function fTrait(x,c,ferme){x.beginPath();c.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));if(ferme)x.closePath()}
 function fSym(x,p,z,forme,c,op,rot){x.save();x.translate(...p);if(rot)x.rotate(rot);x.scale(z/24,z/24);x.translate(-12,-12);const q=new Path2D(forme),a=x.globalAlpha;x.fillStyle=c;x.globalAlpha=a*op;x.fill(q);x.globalAlpha=a;x.lineWidth=1.8;x.lineJoin='round';x.strokeStyle=c.toLowerCase()=='#ffffff'?'#222':'#fff';x.stroke(q);x.restore()}
 function fEtiq(x,txt,p,k,mode){police(x,600,13*k);const w=Math.min(x.measureText(txt).width,320*k),h=20*k,l=mode=='droite'?p[0]:p[0]-w/2-6*k;x.fillStyle='#fffffff0';x.beginPath();x.roundRect(l,p[1]-h/2,w+12*k,h,4*k);x.fill();x.fillStyle='#17211f';x.textAlign='left';x.textBaseline='middle';x.fillText(court(x,txt,w+1),l+6*k,p[1]+k)}
 const clair=c=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.45+140).toString(16).padStart(2,'0')).join('');
@@ -3776,10 +3776,10 @@ function fGroupes(o,j){return memo('gr'+j+o.cle,()=>{for(const k in fMem)if(k.st
 function fPeindre(x,o){const j=fJour(o.t),k=o.k,age=d=>o.s-(jn(d)-jn(F.du))*F.vit,noms=[];
   for(const l of[...P.layers].reverse()){const es=fEnts().filter(e=>e.layer==l.id).sort((a,b)=>(a.type=='point')-(b.type=='point'));
     // Position précédente d'une série, en tirets fins
-    if(F.trace)for(const e of es){const q=fSuite().get(e.id),n=q.suiv;if(!n||e.type=='point'||n.start>j||!fVue(n,j)||q.fin<F.du)continue;x.globalAlpha=.55*l.opacity;x.strokeStyle=e.style.color;x.lineWidth=Math.max(1,1.5*k);x.setLineDash([4*k,4*k]);trace(x,memo('g'+e.id,()=>geom(e)).map(o.pr),e.type=='polygon'||e.type=='circle');x.stroke();x.setLineDash([])}
+    if(F.trace)for(const e of es){const q=fSuite().get(e.id),n=q.suiv;if(!n||e.type=='point'||n.start>j||!fVue(n,j)||q.fin<F.du)continue;x.globalAlpha=.55*l.opacity;x.strokeStyle=e.style.color;x.lineWidth=Math.max(1,1.5*k);x.setLineDash([4*k,4*k]);fTrait(x,memo('g'+e.id,()=>geom(e)).map(o.pr),e.type=='polygon'||e.type=='circle');x.stroke();x.setLineDash([])}
     for(const e0 of es){if(!fVue(e0,j))continue;const{e,g}=fForme(e0,o.t),s=e.style,c=g.map(o.pr),ap=e.start>F.du&&!(e.serie&&F.glisse)?Math.min(1,Math.max(0,age(e.start)/.4)):1;x.globalAlpha=l.opacity*ap;let at=c[0],mode='centre';
       if(e.type=='point'){fSym(x,c[0],s.size*k,FORMES[s.symbol],s.color,s.opacity,s.symbol=='croix'?Math.PI/4:0);at=[c[0][0]+(s.size/2+3)*k,c[0][1]];mode='droite'}
-      else{const f=e.type=='polygon'||e.type=='circle';trace(x,c,f);if(f){const a=x.globalAlpha;x.globalAlpha=a*s.opacity;x.fillStyle=s.fill;x.fill();x.globalAlpha=a}
+      else{const f=e.type=='polygon'||e.type=='circle';fTrait(x,c,f);if(f){const a=x.globalAlpha;x.globalAlpha=a*s.opacity;x.fillStyle=s.fill;x.fill();x.globalAlpha=a}
         x.strokeStyle=s.color;x.lineWidth=s.weight*k;x.lineJoin=x.lineCap='round';if(s.dash){x.lineCap='butt';x.setLineDash([s.weight*3*k,s.weight*2.5*k])}x.stroke();x.setLineDash([]);
         if(e.type=='azimuth'){x.save();x.translate(...c.at(-1));x.rotate(arrive(e)*Math.PI/180);x.scale(k*.75,k*.75);const q=new Path2D('M0 0 7 14 0 10-7 14Z');x.fillStyle=s.color;x.strokeStyle='#fff';x.fill(q);x.stroke(q);x.restore()}
         if(f){const X=c.map(p=>p[0]),Y=c.map(p=>p[1]);at=[(Math.min(...X)+Math.max(...X))/2,(Math.min(...Y)+Math.max(...Y))/2]}else{const b=c[0][0]>c.at(-1)[0]?c[0]:c.at(-1);at=[b[0]+(s.weight/2+4)*k,b[1]];mode='droite'}}
@@ -3925,7 +3925,7 @@ async function fFond(g,v){const c=document.createElement('canvas');c.width=VW;c.
   for(let X=Math.floor(v.ox/e);X*e<v.ox+VW;X++)for(let Y=Math.floor(v.oy/e);Y*e<v.oy+MH;Y++){if(X<0||Y<0||X>=2**tz||Y>=2**tz)continue;
     J.push((g=='s2'?charger(`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/${tz}/${Y}/${X}.jpg`,1):new Promise((ok,no)=>{const R2=R.createTile({x:X,y:Y,z:tz},()=>ok(R2));R.once('tileerror',no);setTimeout(no,2e4)})).then(i=>{const l=Math.round(X*e-v.ox),t=Math.round(Y*e-v.oy);x.drawImage(i,l,t,Math.round((X+1)*e-v.ox)-l,Math.round((Y+1)*e-v.oy)-t)}).catch(()=>ko++))}
   await Promise.all(J);if(g=='clair'){x.fillStyle='#ffffff8c';x.fillRect(0,0,VW,MH)}
-  const traits=(L,c,w,d=[])=>{x.strokeStyle=c;x.lineWidth=w*k;x.setLineDash(d.map(n=>n*k));x.lineJoin='round';for(const l of L){trace(x,l.map(p=>pr([p[1],p[0]])));x.stroke()}x.setLineDash([])};
+  const traits=(L,c,w,d=[])=>{x.strokeStyle=c;x.lineWidth=w*k;x.setLineDash(d.map(n=>n*k));x.lineJoin='round';for(const l of L){fTrait(x,l.map(p=>pr([p[1],p[0]])));x.stroke()}x.setLineDash([])};
   if(U.overs.prov){traits(GEO.prov,'#ffffff80',2.6);traits(GEO.prov,'#6d4a85',1,[4,3])}
   if(U.overs.bord){traits(GEO.bord,'#ffffffb3',4);traits(GEO.bord,'#3a1f4d',1.8);traits(GEO.disp,'#ffffff99',4);traits(GEO.disp,'#3a1f4d',1.8,[6,5])}
   if(U.overs.noms){const z=v.zl,m=z<5.5?-1:z<6.5?3:z<7.5?6:z<8.5?8:99,ecrit=(t,p,al)=>{x.textAlign=al;x.textBaseline='middle';x.strokeStyle='#ffffffd9';x.lineWidth=3.5*k;x.lineJoin='round';x.strokeText(t,...p);x.fillStyle='#1b1b1b';x.fillText(t,...p)};
