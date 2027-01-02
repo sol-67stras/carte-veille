@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Veille automatique : relève les titres de presse, reconnaît le lieu et le type, écrit un fichier par jour.
-Usage : python3 collecte.py DOSSIER [--heures 48]
+Usage : python3 collecte.py DOSSIER [--heures 48] [--modeles DOSSIER_TRADUCTION]
 Ne garde que le titre, le lien, la source et la date. Aucun texte d'article n'est repris. Voir VEILLE.md."""
-import argparse, concurrent.futures as cf, csv, datetime as dt, email.utils, hashlib, html, io, json, os, re, sys, unicodedata
+import argparse, concurrent.futures as cf, csv, datetime as dt, email.utils, hashlib, html, io, json, os, re, subprocess, sys, unicodedata
 import urllib.error, urllib.request, xml.etree.ElementTree as ET, zipfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -238,8 +238,42 @@ def ecrit(p, o):
     os.replace(p + '.tmp', p)
 
 
+# ───── Traduction
+def corrige(t, f):
+    """Reprend les erreurs régulières du modèle : graphies de « Houthi » et de Taëz, « strike » pris pour une grève, Aden pris pour l'Éden."""
+    f = re.sub(r'\b([Hh])[ou]+b?t+h?(i|ie|iet+e|ienne|ée|é)(s?)\b', lambda m: m[1] + 'outhi' + ('' if m[2] in 'ié' else 'e') + m[3], f)
+    f = re.sub(r"\bTa['’]?[iï]z+\b", 'Taëz', f)
+    p = plat(t)
+    if not re.search(r'اضراب|مضرب|worker|union|hunger|teacher|doctor|staff|walkout|general strike', p):
+        f = re.sub(r'\ben grève (?=sur|contre)', 'dans une frappe ', f)
+        for a, b in (('grève', 'frappe'), ('Grève', 'Frappe')): f = f.replace(a, b)
+    if re.search(r'\baden\b|عدن', p): f = re.sub(r'\b[EÉ]den\b', 'Aden', f)
+    return re.sub(r'\s+', ' ', f).strip()[:400]
+
+
+def traduit(dossier, modeles, maxi=3000):
+    """Ajoute le titre français (champ « f ») aux titres arabes et anglais qui n'en ont pas, du jour le plus récent au plus ancien. Le titre original est gardé."""
+    fichiers, lot = {}, []
+    for n in sorted((n for n in os.listdir(dossier) if re.fullmatch(r'\d{4}-\d\d-\d\d\.json', n)), reverse=True):
+        p = os.path.join(dossier, n); l = json.load(open(p, encoding='utf8'))
+        x = [i for i in l if i['g'] in ('ar', 'en') and 'f' not in i][:maxi - len(lot)]
+        if x: fichiers[p] = l; lot += x
+    if not lot: return 0
+    r = subprocess.run(['node', os.path.join(ICI, 'traduire.mjs'), modeles], input=json.dumps([dict(g=i['g'], t=i['t']) for i in lot]), stdout=subprocess.PIPE, encoding='utf8', timeout=600, check=True)
+    fr = json.loads(r.stdout)
+    if len(fr) != len(lot): raise ValueError('nombre de traductions inattendu')
+    n = 0
+    for i, f in zip(lot, fr):
+        f = corrige(i['t'], f)
+        # Une traduction vide ou démesurée est notée vide : la carte montre alors le titre original
+        i['f'] = f if len(f) <= 3 * len(i['t']) + 20 else ''
+        n += bool(i['f'])
+    for p, l in fichiers.items(): ecrit(p, l)
+    return n
+
+
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('dossier'); a.add_argument('--heures', type=int, default=48); a.add_argument('--sans-flux', action='store_true')
+    a = argparse.ArgumentParser(); a.add_argument('dossier'); a.add_argument('--heures', type=int, default=48); a.add_argument('--sans-flux', action='store_true'); a.add_argument('--modeles')
     a = a.parse_args(); os.makedirs(a.dossier, exist_ok=True)
     pj = os.path.join(a.dossier, 'index.json')
     etat = json.load(open(pj, encoding='utf8')) if os.path.exists(pj) else {}
@@ -278,6 +312,10 @@ def main():
     for j, xs in par.items():
         p = os.path.join(a.dossier, j + '.json'); l = json.load(open(p, encoding='utf8')) if os.path.exists(p) else []
         neufs += fusionne(l, xs); l.sort(key=lambda i: i['q'], reverse=True); ecrit(p, l)
+    # Sans traduction, les titres sont publiés en langue d'origine ; ils seront traduits au relevé suivant
+    if a.modeles:
+        try: bilan['Traduction'] = traduit(a.dossier, a.modeles)
+        except Exception as e: erreurs.append(f'Traduction : {e!r}'); bilan['Traduction'] = -1
     jours = {f[:-5]: len(json.load(open(os.path.join(a.dossier, f), encoding='utf8'))) for f in sorted(os.listdir(a.dossier)) if re.fullmatch(r'\d{4}-\d\d-\d\d\.json', f)}
     lim = (now - dt.timedelta(hours=a.heures + 1)).strftime(FMT)
     ecrit(pj, dict(maj=now.strftime('%Y-%m-%dT%H:%MZ'), jours=jours, sources=bilan, faits=sorted(n for n in faits if n[:14] >= lim)))

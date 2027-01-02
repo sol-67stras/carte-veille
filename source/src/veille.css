@@ -2,3 +2,4 @@
 .vem{background:none;border:0;display:grid;place-items:center}.vem i{position:absolute;inset:0;border-radius:50%;background:var(--c);opacity:.88;border:2px solid #fff;box-shadow:0 1px 5px #0007}.vem b{position:relative;color:#fff;font-size:13px;line-height:1}
 .vem.pays i{background:#fff;opacity:.92;border:2px dashed var(--c)}.vem.pays b{color:#17211f}
 .vel{display:grid;gap:6px;overflow-wrap:anywhere}.vel p{margin:0!important}.vel ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:38vh;overflow:auto}.vel li{display:flex;gap:8px;align-items:flex-start}.vel li input{margin-top:3px;flex:none}.vel li>div{flex:1}.vel li>div>a{display:block}.vel small{color:var(--mut);display:block}.vel .row{margin:2px 0 0}
+.vor{font-size:13px;color:var(--mut)}#bul .vor summary,.vor summary{cursor:pointer;color:var(--mut);font-weight:400;text-decoration:underline dotted;text-underline-offset:3px}.vor p,.vel .vor p{margin:4px 0!important;color:var(--ink,inherit)}

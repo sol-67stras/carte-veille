@@ -28,8 +28,13 @@ jobs:
             git worktree add --detach ../donnees
             git -C ../donnees rm -rqf .
           fi
-      - name: Relever les titres
-        run: python3 source/veille/collecte.py ../donnees --heures 48
+      - name: Garder les modèles de traduction d'un relevé à l'autre
+        uses: actions/cache@v4
+        with:
+          path: ~/traduction
+          key: traduction-${{ hashFiles('source/veille/traduire.mjs') }}
+      - name: Relever et traduire les titres
+        run: python3 source/veille/collecte.py ../donnees --heures 48 --modeles ~/traduction
       - name: Publier
         working-directory: ../donnees
         run: |

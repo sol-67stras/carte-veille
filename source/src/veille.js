@@ -10,7 +10,7 @@ addEventListener('storage',e=>{if(e.key==VKEY){try{ve.ecartes=new Set(JSON.parse
 
 // Contrôle de ce qui arrive du réseau
 function cleanVe(i){if(!i||typeof i.t!='string'||!lien(i.u)||!isFinite(i.la)||!isFinite(i.lo)||isNaN(Date.parse(i.q)))return null;
-  return{id:String(i.id||i.u).slice(0,60),t:i.t.slice(0,300),u:lien(i.u),s:String(i.s||'').slice(0,60),q:i.q,l:String(i.l||'').slice(0,80),la:+i.la,lo:+i.lo,p:i.p,y:Object.hasOwn(EVT,i.y)?i.y:'autre',v:Object.hasOwn(DIT,i.v)?i.v:'',g:i.g,n:Math.min(999,+i.n||0),a:(Array.isArray(i.a)?i.a:[]).slice(0,8).filter(x=>Array.isArray(x)&&lien(x[1])).map(x=>[String(x[0]).slice(0,60),lien(x[1])])}}
+  return{id:String(i.id||i.u).slice(0,60),t:i.t.slice(0,300),f:typeof i.f=='string'&&i.g!='fr'?i.f.slice(0,400):'',u:lien(i.u),s:String(i.s||'').slice(0,60),q:i.q,l:String(i.l||'').slice(0,80),la:+i.la,lo:+i.lo,p:i.p,y:Object.hasOwn(EVT,i.y)?i.y:'autre',v:Object.hasOwn(DIT,i.v)?i.v:'',g:i.g,n:Math.min(999,+i.n||0),a:(Array.isArray(i.a)?i.a:[]).slice(0,8).filter(x=>Array.isArray(x)&&lien(x[1])).map(x=>[String(x[0]).slice(0,60),lien(x[1])])}}
 for(const[j,l]of ve.jours)ve.jours.set(j,l.map(cleanVe).filter(Boolean));
 
 // Les journées sont celles du Yémen (UTC+3), comme dans le relevé. Sans date choisie dans les filtres : hier et aujourd'hui
@@ -47,9 +47,9 @@ map.on('zoomend',drawVe);
 
 const veH=q=>new Date(q).toLocaleString('fr-FR',{timeZone:'Asia/Riyadh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const veHa=q=>veH(q).replace(/,? /,' à ');
-const trad=i=>i.g=='fr'?'':` · <a href="https://translate.google.com/?sl=${i.g=='ar'?'ar':'en'}&amp;tl=fr&amp;op=translate&amp;text=${encodeURIComponent(i.t)}" target="_blank" rel="noopener noreferrer">Traduire</a>`;
-const veTitre=i=>`<a href="${esc(i.u)}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(i.t)}</a>
-  <small>${esc(i.s)} · ${veH(i.q)} · ${EVT[i.y][0]}${i.v?' · '+DIT[i.v].toLowerCase():''}${i.p=='article'?' · lieu déduit de l’article':''}${trad(i)}${i.n?`<br>Même titre sur ${i.n+(i.n>1?' autres sites':' autre site')}`+(i.a.length?' : '+i.a.map(a=>`<a href="${esc(a[1])}" target="_blank" rel="noopener noreferrer">${esc(a[0])}</a>`).join(', '):''):''}</small>`;
+const LGV={ar:'arabe',en:'anglais'},trad=i=>i.g=='fr'?'':`<a href="https://translate.google.com/?sl=${i.g=='ar'?'ar':'en'}&amp;tl=fr&amp;op=translate&amp;text=${encodeURIComponent(i.t)}" target="_blank" rel="noopener noreferrer">${i.f?'Comparer avec Google Traduction':'Traduire'}</a>`;
+const veTitre=i=>`<a href="${esc(i.u)}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(i.f||i.t)}</a>
+  <small>${esc(i.s)} · ${veH(i.q)} · ${EVT[i.y][0]}${i.v?' · '+DIT[i.v].toLowerCase():''}${i.p=='article'?' · lieu déduit de l’article':''}${i.f||i.g=='fr'?'':' · '+trad(i)}${i.n?`<br>Même titre sur ${i.n+(i.n>1?' autres sites':' autre site')}`+(i.a.length?' : '+i.a.map(a=>`<a href="${esc(a[1])}" target="_blank" rel="noopener noreferrer">${esc(a[0])}</a>`).join(', '):''):''}</small>${i.f?`<details class="vor" data-k="t${esc(i.id)}"><summary>Traduction automatique, voir le titre en ${LGV[i.g]||'langue d’origine'}</summary><p lang="${i.g=='ar'?'ar':'en'}" dir="auto">${esc(i.t)}</p>${trad(i)}</details>`:''}`;
 function veList(xs,ll,nom){xs=[...xs].sort((a,b)=>b.q.localeCompare(a.q));const x=document.createElement('div');x.className='vel';
   x.innerHTML=`<b>${esc(nom)}</b><p class="mut">${plur(xs.length,'titre')} à trier. Plusieurs titres peuvent parler du même événement : cochez-les pour les réunir.</p>
   <label class="opt"><input type="checkbox" data-all><span>Tout cocher</span></label><ul>${xs.slice(0,300).map((i,k)=>`<li><input type="checkbox" data-i="${k}" id="vei${k}" aria-label="Sélectionner ce titre"><div>${veTitre(i)}</div></li>`).join('')}</ul>
@@ -61,9 +61,9 @@ function veList(xs,ll,nom){xs=[...xs].sort((a,b)=>b.q.localeCompare(a.q));const 
   L.popup({maxWidth:360,minWidth:Math.min(330,map.getSize().x-60),maxHeight:Math.max(200,map.getSize().y-110),autoPanPaddingTopLeft:[10,75],autoPanPaddingBottomRight:[10,10]}).setLatLng(ll).setContent(x).openOn(map)}
 // Le formulaire habituel, prérempli : rien n'entre dans la base sans validation
 function veEvent(s){const type=mode(s.map(i=>i.y)),pr=s.filter(i=>i.p!='pays'),ls=new Map((pr.length?pr:s).map(i=>[i.l,i])),t=s.find(i=>i.g=='fr')||s.find(i=>i.g=='en')||s[0];
-  openEv({origine:'veille',type,titre:t.t,date:s.map(i=>new Date(Date.parse(i.q)+108e5).toISOString().slice(0,10)).sort()[0],heure:'',auteur:'',dit:mode(s.map(i=>i.v)),etabli:'non',materiel:'',materiels:null,note:'',
+  openEv({origine:'veille',type,titre:t.f||t.t,date:s.map(i=>new Date(Date.parse(i.q)+108e5).toISOString().slice(0,10)).sort()[0],heure:'',auteur:'',dit:mode(s.map(i=>i.v)),etabli:'non',materiel:'',materiels:null,note:'',
     lieux:[...ls.values()].map(i=>({nom:i.l,lat:i.la,lon:i.lo,position:'ville',attaques:EVT[type][2],min:null,max:null})),sources:s.map(i=>({genre:'article',titre:`${i.s} : ${i.t}`.slice(0,300),lien:i.u}))});
-  const p=document.createElement('p');p.className='mut';p.textContent='Prérempli à partir des titres. Vérifiez surtout la date (c’est celle de la parution), le lieu et le nombre d’attaques.';$('evdlg').querySelector('h2').after(p)}
+  const p=document.createElement('p');p.className='mut';p.textContent='Prérempli à partir des titres. Vérifiez surtout la date (c’est celle de la parution), le lieu et le nombre d’attaques.'+(t.f?' Le titre est une traduction automatique : relisez-le.':'');$('evdlg').querySelector('h2').after(p)}
 
 // ───────── Panneau, dans la section Événements : les filtres de date et de type servent aux deux
 {const d=document.createElement('div');d.id='ve';d.innerHTML=`<h3>Titres de presse à trier</h3>
