@@ -45,7 +45,7 @@ Tests : `cd source/test && node avions.js DOSSIER`, avec une copie de la branche
 - Avions en direct : FlyItalyADSB, CC BY-SA 4.0. Historique : adsb.lol et ses contributeurs, ODbL 1.0.
 - Relief : Terrain Tiles (Mapzen, SRTM, GMTED2010, ETOPO1).
 - Plan et routes : EOX::Maps, données © OpenStreetMap.
-- Titres de presse : repérés par le projet GDELT. Chaque titre appartient à son éditeur et renvoie à son article.
+- Titres de presse : repérés par le projet GDELT. Chaque titre appartient à son éditeur et renvoie à son article. Les titres arabes et anglais sont traduits par les modèles libres de Firefox (Mozilla, MPL 2.0).
 - Événements vérifiés : UCDP Candidate Events Dataset (Hegre, Croicu, Eck et Högbladh, 2020), CC BY 4.0.
 - Zones de contrôle : carte « Yemen Conflict » de l'INSS (Stéphane Cohen), affichée avec son accord, en direct ou en images datées sous les calques. Ses données ne sont pas partagées et ne doivent pas être extraites. Voir `inss/LISEZMOI.md`.
 - Frontières et villes : Natural Earth.
