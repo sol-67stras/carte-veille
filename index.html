@@ -2961,6 +2961,16 @@ const OVERS={
  routes:{n:'Routes et lieux détaillés',d:'Utile sur les fonds satellite',mk:eox('overlay_bright_3857','png',{maxNativeZoom:14,attribution:EOX+', données © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'})},
  feux:{n:'Sources de chaleur',d:'Détections des satellites VIIRS au jour choisi',heat:1}};
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, ago=n=>{const d=new Date;d.setDate(d.getDate()-n);return iso(d)}, fr=d=>d.split('-').reverse().join('/');
+// Aucune date future n'est interdite. Cette borne garde seulement les années à 4 chiffres pendant la saisie
+const DMAX='9999-12-31';
+// Date tapée au clavier : le navigateur signale un changement à chaque chiffre (année 0002, 0020, 0202, 2027).
+// On attend la fin de la saisie (pause, Entrée ou sortie du champ), sinon le champ est redessiné avant la fin de l'année.
+{let tape=null,att=null,minu=0;const estD=e=>e.target.type=='date',fin=()=>{clearTimeout(minu);const t=att;tape=att=null;if(t?.isConnected)t.dispatchEvent(new Event('change',{bubbles:true}))};
+addEventListener('keydown',e=>{if(!estD(e))return;if(e.key=='Enter')fin();else if(!['Tab','Shift','Escape'].includes(e.key)){tape=e.target;clearTimeout(minu);if(att)minu=setTimeout(pause,1500)}},true);
+const pause=()=>{if(att&&(!att.value||att.value>='1900'))fin()};
+addEventListener('pointerdown',e=>{if(estD(e))tape=null},true);
+addEventListener('change',e=>{if(!estD(e)||tape!=e.target)return;e.stopImmediatePropagation();att=e.target;clearTimeout(minu);minu=setTimeout(pause,1500)},true);
+addEventListener('focusout',e=>{if(estD(e))fin()},true)}
 let U={base:'relief',overs:{bord:1,noms:1},hab:1,date:ago(2),cmp:0,date2:ago(9),key:''};
 try{const u=JSON.parse(localStorage.getItem(KEY+'-vue'));if(u&&BASES[u.base])U={...U,base:u.base,overs:u.overs||{},key:String(u.key||''),hab:u.hab===0?0:1}}catch{}
 let baseL,cmpL,overL={};
@@ -2970,8 +2980,9 @@ function setBase(){
   if(b.key&&!U.key)baseL=null;else{baseL=b.mk(U.date,'base');watch(baseL,b.n);baseL.addTo(map)}
   const c=b.dated&&U.cmp;if(c)cmpL=b.mk(U.date2,'cmp').addTo(map);
   for(const i of['swipe','sdl','sdr'])$(i).hidden=!c;$('sdl').textContent=fr(U.date);$('sdr').textContent=fr(U.date2);swipe();
+  if(b.dated&&(U.date>ago(0)||c&&U.date2>ago(0)))msg(`Pas encore d’image satellite pour le ${fr(U.date>ago(0)?U.date:U.date2)}.`);
   $('leg').hidden=!b.leg;if(b.leg)$('leg').innerHTML=`${b.leg[0]}<i style="background:${b.leg[1]}"></i><div>${b.leg[2].map(x=>`<span>${x}</span>`).join('')}</div>`;keep()}
-function watch(l,n){let ok=0,ko=0;l.on('tileload',()=>ok++).on('tileerror',()=>{if(++ko==4&&!ok)msg(n==BASES.esri.n?'Esri n’envoie pas d’images. Vérifiez que la clé est complète, non expirée, et que les deux droits « Basemaps » sont cochés.':`Le fond « ${n} » ne répond pas. Vérifiez votre connexion et ouvrez ce fichier dans Chrome, Edge ou Firefox.`)})}
+function watch(l,n){let ok=0,ko=0;if(l.wmsParams?.time>ago(0))return;l.on('tileload',()=>ok++).on('tileerror',()=>{if(++ko==4&&!ok)msg(n==BASES.esri.n?'Esri n’envoie pas d’images. Vérifiez que la clé est complète, non expirée, et que les deux droits « Basemaps » sont cochés.':`Le fond « ${n} » ne répond pas. Vérifiez votre connexion et ouvrez ce fichier dans Chrome, Edge ou Firefox.`)})}
 function setOver(k){overL[k]?.remove();delete overL[k];if(!U.overs[k])return keep();
   const line=(c,o)=>L.polyline(c.map(l=>l.map(p=>[p[1],p[0]])),{pane:'bord',interactive:false,renderer:RB1,...o});
   if(k=='bord')overL[k]=L.layerGroup([line(GEO.bord,{color:'#fff',weight:4,opacity:.7}),line(GEO.bord,{color:'#3a1f4d',weight:1.8}),line(GEO.disp,{color:'#fff',weight:4,opacity:.6}),line(GEO.disp,{color:'#3a1f4d',weight:1.8,dashArray:'6 5'})]);
@@ -3000,7 +3011,7 @@ function mvtProps(buf){
   return out}
 let heatPts=[],heatInfo='',heatRun=0;const RH=L.canvas({pane:'data',padding:.3,tolerance:4}),heatCache=new Map();map.getPane('data').style.pointerEvents='auto';
 const setInfo=t=>{heatInfo=t;if($('hinfo'))$('hinfo').textContent=t};
-async function heat(){const run=++heatRun,d=U.date;heatPts=[];drawHeat();setInfo('Chargement des points de chaleur…');
+async function heat(){const run=++heatRun,d=U.date;heatPts=[];drawHeat();if(d>ago(0))return setInfo('Pas encore de données pour cette date.');setInfo('Chargement des points de chaleur…');
   if(!heatCache.has(d)){const J=[];for(const s of['NOAA20','NOAA21'])for(const y of[1,2])for(const x of[5,6])J.push(fetch(`https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/VIIRS_${s}_Thermal_Anomalies_375m_All/default/${d}/500m/3/${y}/${x}.mvt`).then(async r=>{if(r.status==404)return null;if(!r.ok)throw 0;return[s,mvtProps(await r.arrayBuffer())]}));
     const R=await Promise.allSettled(J),seen=new Set,P=[];for(const q of R)if(q.value)for(const p of q.value[1]){const la=+p.LATITUDE,lo=+p.LONGITUDE,k=q.value[0]+la+','+lo+p.ACQ_TIME;if(!(la>=11.5&&la<37.5&&lo>=34&&lo<60)||seen.has(k))continue;seen.add(k);const h=habitAt(la,lo),f=+p.FRP||0;P.push({la,lo,f,h,t:String(p.ACQ_TIME||''),s:q.value[0],c:String(p.CONFIDENCE||''),k:!h?0:f>2*h[1]&&f>h[1]+20?1:2})}
     const ko=R.filter(q=>q.status=='rejected').length;if(run!=heatRun)return;if(ko){if(!P.length)return setInfo('Les points de chaleur ne répondent pas. Vérifiez votre connexion, puis choisissez à nouveau la date.');heatPts=P;drawHeat();return setInfo(heatInfo+' Une partie des données n’a pas répondu.')}
@@ -3020,10 +3031,12 @@ let sx=.5;function swipe(){const s=map.getSize(),x=s.x*sx,a=map.containerPointTo
 map.on('move zoomend resize',swipe);
 $('swipe').onpointerdown=e=>{e.preventDefault();$('swipe').setPointerCapture(e.pointerId);$('swipe').onpointermove=v=>{const r=$('map').getBoundingClientRect();sx=Math.min(.98,Math.max(.02,(v.clientX-r.left)/r.width));swipe()}};$('swipe').onpointerup=()=>$('swipe').onpointermove=null;
 function viewUI(){
-  $('bases').innerHTML=Object.entries(BASES).map(([k,b])=>`<label class="opt"><input type="radio" name="base" value="${k}" ${U.base==k?'checked':''}><span>${b.n}<small>${b.d}</small></span></label>`+(U.base==k&&b.dated?`<div class="sub"><label class="f">Date de l’image<input type="date" id="d1" min="2018-01-05" max="${ago(0)}" value="${U.date}"></label><label class="opt"><input type="checkbox" id="cmp" ${U.cmp?'checked':''}><span>Comparer avec une autre date</span></label>${U.cmp?`<label class="f">Date affichée à droite<input type="date" id="d2" min="2018-01-05" max="${ago(0)}" value="${U.date2}"></label>`:''}</div>`:'')+(U.base==k&&b.key?`<div class="sub"><label class="f">Clé Esri<input type="password" id="key" autocomplete="off" value="${esc(U.key)}"></label><p class="mut">Créez un compte gratuit sur <a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">ArcGIS Location Platform</a>, puis collez votre clé ici. Elle reste dans ce navigateur : ne la partagez pas. Elle dure un an au maximum.</p></div>`:'')).join('');
-  $('overs').innerHTML=Object.entries(OVERS).map(([k,o])=>`<label class="opt"><input type="checkbox" data-o="${k}" ${U.overs[k]?'checked':''}><span>${o.n}<small>${o.d}</small></span></label>`+(k=='feux'&&U.overs[k]?`<div class="sub"><label class="f">Date des points chauds<input type="date" id="d3" min="2018-01-05" max="${ago(0)}" value="${U.date}"></label><label class="opt"><input type="checkbox" id="hab" ${U.hab?'checked':''}><span>Masquer les sources habituelles<small>Torchères, usines et autres lieux chauds toute l’année</small></span></label><p class="mut" id="hinfo" role="status">${heatInfo}</p></div>`:'')).join('')}
-$('bases').onchange=e=>{const t=e.target;if(t.name=='base')U.base=t.value;else if(t.id=='cmp')U.cmp=t.checked;else if(!t.value&&t.id!='key')return;else if(t.id=='d1')U.date=t.value;else if(t.id=='d2')U.date2=t.value;else if(t.id=='key')U.key=t.value.trim();setBase();if(t.id=='d1')setOver('feux');viewUI()};
-$('overs').onchange=e=>{const t=e.target;if(t.id=='hab'){U.hab=t.checked?1:0;drawHeat();keep()}else if(t.id=='d3'){if(!t.value)return;U.date=t.value;setBase();setOver('feux')}else{U.overs[t.dataset.o]=t.checked?1:0;setOver(t.dataset.o)}viewUI()};
+  $('bases').innerHTML=Object.entries(BASES).map(([k,b])=>`<label class="opt"><input type="radio" name="base" value="${k}" ${U.base==k?'checked':''}><span>${b.n}<small>${b.d}</small></span></label>`+(U.base==k&&b.dated?`<div class="sub"><label class="f">Date de l’image<input type="date" id="d1" min="2018-01-05" max="${DMAX}" value="${U.date}"></label><label class="opt"><input type="checkbox" id="cmp" ${U.cmp?'checked':''}><span>Comparer avec une autre date</span></label>${U.cmp?`<label class="f">Date affichée à droite<input type="date" id="d2" min="2018-01-05" max="${DMAX}" value="${U.date2}"></label>`:''}</div>`:'')+(U.base==k&&b.key?`<div class="sub"><label class="f">Clé Esri<input type="password" id="key" autocomplete="off" value="${esc(U.key)}"></label><p class="mut">Créez un compte gratuit sur <a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">ArcGIS Location Platform</a>, puis collez votre clé ici. Elle reste dans ce navigateur : ne la partagez pas. Elle dure un an au maximum.</p></div>`:'')).join('');
+  $('overs').innerHTML=Object.entries(OVERS).map(([k,o])=>`<label class="opt"><input type="checkbox" data-o="${k}" ${U.overs[k]?'checked':''}><span>${o.n}<small>${o.d}</small></span></label>`+(k=='feux'&&U.overs[k]?`<div class="sub"><label class="f">Date des points chauds<input type="date" id="d3" min="2018-01-05" max="${DMAX}" value="${U.date}"></label><label class="opt"><input type="checkbox" id="hab" ${U.hab?'checked':''}><span>Masquer les sources habituelles<small>Torchères, usines et autres lieux chauds toute l’année</small></span></label><p class="mut" id="hinfo" role="status">${heatInfo}</p></div>`:'')).join('')}
+// Le satellite et la chaleur partagent la même date. Les champs ne sont pas redessinés, pour garder la saisie en cours
+const memeJour=()=>{for(const i of['d1','d3'])if($(i)&&$(i).value!=U.date)$(i).value=U.date};
+$('bases').onchange=e=>{const t=e.target;if(t.name=='base')U.base=t.value;else if(t.id=='cmp')U.cmp=t.checked;else if(t.type=='date'&&(!t.value||t.value<t.min))return viewUI();else if(t.id=='d1')U.date=t.value;else if(t.id=='d2')U.date2=t.value;else if(t.id=='key')U.key=t.value.trim();setBase();if(t.id=='d1')setOver('feux');t.type=='date'?memeJour():viewUI()};
+$('overs').onchange=e=>{const t=e.target;if(t.id=='hab'){U.hab=t.checked?1:0;drawHeat();keep()}else if(t.id=='d3'){if(!t.value||t.value<t.min)return viewUI();U.date=t.value;setBase();setOver('feux');return memeJour()}else{U.overs[t.dataset.o]=t.checked?1:0;setOver(t.dataset.o)}viewUI()};
 
 // ───────── Affichage des entités
 const shapeSvg=(s,z,c,o)=>{const a={rond:'<circle cx="12" cy="12" r="9"/>',carre:'<rect x="4" y="4" width="16" height="16"/>',triangle:'<path d="M12 3 22 20H2Z"/>',losange:'<path d="M12 2 22 12 12 22 2 12Z"/>',croix:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z" transform="rotate(45 12 12)"/>',etoile:'<path d="m12 2 3 7 7 .6-5.4 4.7L18.300 22 12 17.800 5.700 22l1.700-7.700L2 9.600 9 9Z"/>'}[s];return`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="${c}" fill-opacity="${o}" stroke="${c.toLowerCase()=='#ffffff'?'#222':'#fff'}" stroke-width="1.8" stroke-linejoin="round">${a}</svg>`};
@@ -3087,7 +3100,7 @@ function props(){const p=$('props'),es=[...sel].map(ent).filter(Boolean);p.hidde
   if(es.length>1){p.innerHTML=`<h2>${es.length} entités sélectionnées</h2>${move}<button class="btn bad" data-p="del">Supprimer les ${es.length} entités</button>`;return}
   const e=es[0];p.innerHTML=`<h2>${TYPES[e.type]}</h2><label class="f">Nom<input data-p="name" maxlength="300" value="${esc(e.name)}" placeholder="Sans nom"></label><label class="opt" style="padding:0"><input type="checkbox" data-s="label" ${e.style.label?'checked':''}><span>Afficher le nom sur la carte</span></label>${meas(e)}
   ${e.type=='point'?`<label class="f">Coordonnées<input data-p="ll" value="${e.coords[0].map(x=>x.toFixed(6)).join(', ')}"></label>`:''}${e.type=='circle'?`<label class="f">Diamètre (km)<input data-p="diam" inputmode="decimal" value="${+(e.radius/500).toFixed(3)}"></label>`:''}${e.type=='azimuth'?`<div class="row"><label class="f">Azimut (°)<input data-p="az" inputmode="decimal" value="${inv(...e.coords).az.toFixed(2)}"></label><label class="f">Distance (km)<input data-p="km" inputmode="decimal" value="${(inv(...e.coords).d/1000).toFixed(3)}"></label></div>`:''}
-  ${styleUI(e.style,e.type)}<div class="row"><label class="f">Date de début<input type="date" data-p="start" value="${e.start}"></label><label class="f">Date de fin<input type="date" data-p="end" value="${e.end}"></label></div><label class="f">Notes<textarea rows="2" data-p="note">${esc(e.note)}</textarea></label>${move}
+  ${styleUI(e.style,e.type)}<div class="row"><label class="f">Date de début<input type="date" data-p="start" max="${DMAX}" value="${e.start}"></label><label class="f">Date de fin<input type="date" data-p="end" max="${DMAX}" value="${e.end}"></label></div><label class="f">Notes<textarea rows="2" data-p="note">${esc(e.note)}</textarea></label>${move}
   <button class="btn" data-p="suite">Nouvelle position à une autre date</button><div class="row"><button class="btn" data-p="dup">Dupliquer</button><button class="btn bad" data-p="del">Supprimer</button></div>`}
 $('props').oninput=e=>{const x=ent([...sel][0]);if(e.target.dataset.s&&x){readStyle(e.target,x.style);live(x)}};
 $('props').onchange=e=>{const t=e.target,k=t.dataset.p,x=ent([...sel][0]);if(!x)return;if(t.dataset.s)return commit();
@@ -3243,7 +3256,7 @@ function dropEv(id){const e=E.liste.find(x=>x.id==id);if(!e)return;E.liste=E.lis
 const typeOpts=(v,fam)=>Object.entries(FAM).map(([f,[n]])=>`<optgroup label="${n}">${fam?`<option value="f:${f}" ${v=='f:'+f?'selected':''}>Tout : ${n.toLowerCase()}</option>`:''}${Object.entries(EVT).filter(t=>t[1][1]==f).map(([k,t])=>`<option value="${k}" ${v==k?'selected':''}>${t[0]}</option>`).join('')}</optgroup>`).join('');
 $('evts').innerHTML=`<button class="pri" id="evadd">Ajouter un événement</button>
 <label class="opt"><input type="checkbox" id="evvu" checked><span>Afficher sur la carte</span></label>
-<div class="row"><label class="f">Du<input type="date" id="evdu"></label><label class="f">Au<input type="date" id="evau"></label></div>
+<div class="row"><label class="f">Du<input type="date" id="evdu" max="${DMAX}"></label><label class="f">Au<input type="date" id="evau" max="${DMAX}"></label></div>
 <label class="f">Type<select id="evty"><option value="">Tous les types</option>${typeOpts('',1)}</select></label>
 <p id="evnb" role="status"></p><ul id="evls"></ul><p class="mut" id="evsv"></p>
 <div class="row"><button class="btn" id="evex">Sauvegarder la base</button><button class="btn" id="evim">Charger une base</button></div>
@@ -3272,7 +3285,7 @@ function formEv(){const d=D,more=$('evdlg').querySelector('details')?.open||d.au
   $('evdlg').innerHTML=`<form novalidate><h2>${d.id?'Modifier l’événement':'Ajouter un événement'}</h2>
   <label class="f">Que s’est-il passé ?<select data-f="type">${typeOpts(d.type)}</select></label>
   <label class="f">Titre (facultatif)<input data-f="titre" maxlength="300" value="${esc(d.titre)}" autocomplete="off"></label>
-  <div class="row"><label class="f">Date<input type="date" data-f="date" max="${ago(-1)}" value="${d.date}"></label><label class="f">Heure du Yémen (facultatif)<input type="time" data-f="heure" value="${d.heure}"></label></div>
+  <div class="row"><label class="f">Date<input type="date" data-f="date" max="${DMAX}" value="${d.date}"></label><label class="f">Heure du Yémen (facultatif)<input type="time" data-f="heure" value="${d.heure}"></label></div>
   <h3>Où ?</h3>${d.lieux.map((l,i)=>`<fieldset data-i="${i}"><label class="f">Localité ou coordonnées<input data-l="nom" list="evcity" maxlength="200" value="${esc(l.nom)}" autocomplete="off"></label>
   <div class="row"><button type="button" class="btn" data-k="map">Montrer sur la carte</button><button type="button" class="btn" data-k="gps">Ma position</button>${d.lieux.length>1?'<button type="button" class="btn bad" data-k="rml">Retirer ce lieu</button>':''}</div>
   <p class="mut" data-pos>${posTxt(l)}</p><label class="f">Nombre d’attaques à cet endroit (0 si ce n’en est pas une)<input type="number" min="0" max="9999" step="1" data-l="attaques" value="${l.attaques??''}"></label></fieldset>`).join('')}
@@ -3320,7 +3333,7 @@ function gpsEv(i,b){const d=D;if(!navigator.geolocation)return evErr('Ce navigat
   const fin=()=>{if(D===d&&$('evdlg').open)refocus()};
   navigator.geolocation.getCurrentPosition(p=>{if(D!==d||!d.lieux[i])return;setPlace(i,[p.coords.latitude,p.coords.longitude]);fin()},()=>{fin();if(D===d&&$('evdlg').open)evErr('Position non disponible ou refusée. Montrez l’endroit sur la carte.')},{enableHighAccuracy:true,timeout:15000})}
 $('evdlg').onsubmit=e=>{e.preventDefault();const d=D;
-  if(!d.date||d.date>ago(-1)){$('evdlg').querySelector('[data-f=date]').focus();return evErr('Indiquez la date de l’événement, au plus tard aujourd’hui.')}
+  if(!d.date){$('evdlg').querySelector('[data-f=date]').focus();return evErr('Indiquez la date de l’événement.')}
   const k=d.lieux.findIndex(l=>l.lat==null);if(k>=0){$('evdlg').querySelector(`fieldset[data-i="${k}"] [data-l=nom]`).focus();return evErr('Ce lieu n’est pas reconnu. Choisissez une localité proposée, ou montrez l’endroit sur la carte.')}
   if(d.lieux.some(l=>!(l.attaques>=0)))return evErr('Indiquez un nombre d’attaques, ou 0.');
   if(d.lieux.some(l=>l.min!=null&&!(l.min<=l.attaques)||l.max!=null&&!(l.max>=l.attaques)))return evErr('Le nombre d’attaques doit être compris entre le minimum et le maximum.');
@@ -3458,7 +3471,7 @@ uUI();uLoad();
 const jourVu=()=>evF.du&&evF.du==evF.au?evF.du:'';
 const jLong=j=>new Date(j+'T12:00Z').toLocaleDateString('fr-FR',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const jPlus=(j,n)=>new Date(Date.parse(j)+n*864e5).toISOString().slice(0,10);
-function voirJour(j,titres=false){if(j&&(j<'2000'||j>jy(0))){$('jrd').value=jourVu();msg('Choisissez un jour passé, ou aujourd’hui.');return}
+function voirJour(j,titres=false){if(j&&(j<'2000'||j>DMAX)){$('jrd').value=jourVu();msg('Choisissez une date à partir de l’an 2000.');return}
   // Une journée montre d'abord les événements validés : les titres à trier s'ajoutent à la demande
   if(!j)veVoir(true);else if(titres||!jourVu())veVoir(titres);
   evF.du=evF.au=$('evdu').value=$('evau').value=j;map.closePopup();evUI();
@@ -3466,14 +3479,14 @@ function voirJour(j,titres=false){if(j&&(j<'2000'||j>jy(0))){$('jrd').value=jour
 const veVoir=v=>{$('vevu').checked=ve.vu=v};
 
 {const d=document.createElement('div');d.id='jr';d.innerHTML=`<h3>Voir une journée</h3>
-<div class="row"><button class="btn" data-p="-1" aria-label="Jour précédent">‹</button><input type="date" id="jrd" aria-label="Jour à afficher"><button class="btn" data-p="1" aria-label="Jour suivant">›</button></div>
+<div class="row"><button class="btn" data-p="-1" aria-label="Jour précédent">‹</button><input type="date" id="jrd" max="${DMAX}" aria-label="Jour à afficher"><button class="btn" data-p="1" aria-label="Jour suivant">›</button></div>
 <div class="row"><button class="btn" data-v="0">Aujourd’hui</button><button class="btn" data-v="1">Hier</button><button class="btn" id="jrx" data-v="">Toutes les dates</button></div>
 <p id="jrn" role="status" hidden></p><button class="btn" id="jrt" hidden></button><button class="pri" id="jrb"></button>`;$('evadd').after(d)}
 $('jr').onclick=e=>{const d=e.target.dataset;if(d.p)voirJour(jPlus(jourVu()||jy(0),+d.p));if(d.v!=null)voirJour(d.v&&jy(+d.v))};
 $('jrd').onchange=e=>voirJour(e.target.value);
 $('jrb').onclick=()=>{if(!jourVu())voirJour(jy(0));bulN=null;bulUI(true);$('bul').showModal();$('bul').scrollTop=0};
 $('jrt').onclick=()=>{veVoir(!ve.vu);veUI()};
-function jrUI(){const j=jourVu(),h=jy(0);$('jrd').value=j;$('jrd').max=h;$('jr').querySelector('[data-p="1"]').disabled=!j||j>=h;$('jrx').hidden=!evF.du&&!evF.au;
+function jrUI(){const j=jourVu(),h=jy(0);if($('jrd').value!=j)$('jrd').value=j;$('jrx').hidden=!evF.du&&!evF.au;
   for(const n of[0,1])$('jr').querySelector(`[data-v="${n}"]`).setAttribute('aria-pressed',j==jy(n));
   const n=evShown().length,m=E.liste.filter(e=>e.date==j).length,t=j?veShown().length:0;$('jrn').hidden=!j;$('jrt').hidden=!t;
   $('jrn').innerHTML=!m?'Aucun événement validé ce jour-là.':`<b>${plur(m,'événement')} validé${m>1?'s':''}</b>${n<m?`, dont ${n} avec le type choisi`:''}`;
@@ -3486,6 +3499,7 @@ const parLieu=xs=>{const m=new Map;for(const i of xs){const k=i.l+(i.p=='pays'?'
   return[...m].map(([k,v])=>[k,v.sort((a,b)=>b.n-a.n||b.q.localeCompare(a.q))]).sort((a,b)=>b[1].length-a[1].length)};
 function bulEtat(j,js){
   if(ve.jours.has(j))return'';
+  if(j>jy(0))return'Cette journée est à venir : aucun titre n’a encore été relevé.';
   if(!js.length)return ve.charge?'Chargement des titres…':ve.ligne===false?'La veille automatique ne répond pas, ou n’a pas encore de données.':'La veille automatique n’a pas encore de données.';
   if(!ve.idx.jours[j])return j<js[0]?`La veille a commencé le ${fr(js[0])} : aucun titre n’a été relevé avant.`:'Aucun titre relevé pour cette journée.';
   return ve.rates.has(j)&&!ve.cours.has(j)?'Les titres de cette journée n’ont pas pu être chargés. <button class="btn" data-re>Réessayer</button>':ve.ligne===false?'Les titres de cette journée ne sont pas disponibles hors ligne.':'Chargement des titres…'}
@@ -3493,7 +3507,7 @@ function bulUI(force){const b=$('bul'),j=jourVu();if(!j||!force&&!b.open)return;
   const es=E.liste.filter(e=>e.date==j).sort((a,b)=>(a.heure||'99').localeCompare(b.heure||'99')),js=Object.keys(ve.idx?.jours||{}).sort(),xs=veReste(j),tot=(ve.jours.get(j)||[]).length,gs=parLieu(xs),etat=bulEtat(j,js),fam={};
   for(const e of es){const f=FAM[EVT[e.type][1]][0];fam[f]=(fam[f]||0)+1}
   const notes=[j==jy(0)?`Journée en cours${ve.idx?.maj&&ve.jours.has(j)?`, titres relevés le ${veHa(ve.idx.maj)} (heure du Yémen)`:''}.`:'',j==js[0]?'Premier jour de la veille : les titres peuvent être incomplets.':''].filter(Boolean).join(' ');
-  const h=`<div class="row bnav"><button class="btn" data-p="-1">‹ Jour précédent</button><button class="btn" data-p="1" ${j>=jy(0)?'disabled':''}>Jour suivant ›</button><button class="btn" data-pr>Imprimer ou PDF</button><button class="pri" data-x>Voir la carte</button></div>
+  const h=`<div class="row bnav"><button class="btn" data-p="-1">‹ Jour précédent</button><button class="btn" data-p="1">Jour suivant ›</button><button class="btn" data-pr>Imprimer ou PDF</button><button class="pri" data-x>Voir la carte</button></div>
   <h2 id="bult">Bulletin du ${jLong(j)}</h2>${notes?`<p class="mut">${notes}</p>`:''}
   <h3>Événements validés</h3>${es.length?`<p><b>${plur(es.length,'événement')}</b>, ${fSum(evSum(es))}. ${Object.entries(fam).map(([f,n])=>`${f} : ${n}`).join(' · ')}</p>
   ${es.map(e=>`<article style="--c:${FAM[EVT[e.type][1]][1]}">${corps(e)}<div class="row"><button class="btn" data-ev="${e.id}">Voir sur la carte</button></div></article>`).join('')}`:'<p>Aucun événement validé pour cette journée.</p>'}
@@ -3637,11 +3651,11 @@ function avStart(){avStop();[avT,avG,avA].forEach(g=>V.on?g.addTo(map):g.remove(
   if(!V.cle)return say('Ajoutez la clé gratuite pour voir les avions en direct.');say('Chargement…');tick(++avRun)}
 const AVATT={direct:'Avions : <a href="https://flyitalyadsb.com">FlyItalyADSB</a>, CC BY-SA 4.0',jour:'Avions : <a href="https://www.adsb.lol">adsb.lol</a> et ses contributeurs, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>'};
 const avSvg=c=>`<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="${AVP}" fill="${c}"/></svg>`;
-function avUI(){const J=avS?.trajectoires||[];
+function avUI(){
   $('avions').innerHTML=`<label class="opt"><input type="checkbox" data-v="on" ${V.on?'checked':''}><span>Afficher les avions<small>Positions captées par des récepteurs bénévoles</small></span></label>`+(V.on?`<div class="sub">
   <span class="seg" role="group" aria-label="Période">${[['direct','En direct'],['jour','Jour passé']].map(([k,n])=>`<button data-vm="${k}" aria-pressed="${V.mode==k}" style="flex:1">${n}</button>`).join('')}</span>
   ${V.mode=='direct'?`<label class="f">Clé FlyItalyADSB<input type="password" data-v="cle" autocomplete="off" value="${esc(V.cle)}"></label>${V.cle?'':'<p class="mut">Elle est gratuite et prend une minute, sur <a href="https://flyitalyadsb.com/en/dati/api/" target="_blank" rel="noopener">le site de FlyItalyADSB</a>. Collez-la ici : elle reste dans ce navigateur. Ne la partagez pas.</p>'}`
-  :`<label class="f">Date<input type="date" data-v="jour" min="${J[0]||''}" max="${J[J.length-1]||''}" value="${V.jour}"></label><span class="seg" role="group" aria-label="Moment">${[[1,'Toute la journée'],[0,'À une heure']].map(([k,n])=>`<button data-vt="${k}" aria-pressed="${V.tout==k}" style="flex:1">${n}</button>`).join('')}</span>${V.tout?'':`<label class="f">Heure de Riyad et Sanaa : <span id="avh"></span><input type="range" min="0" max="1435" step="5" data-v="min" value="${V.min}"></label>`}`}
+  :`<label class="f">Date<input type="date" data-v="jour" max="${DMAX}" value="${V.jour}"></label><span class="seg" role="group" aria-label="Moment">${[[1,'Toute la journée'],[0,'À une heure']].map(([k,n])=>`<button data-vt="${k}" aria-pressed="${V.tout==k}" style="flex:1">${n}</button>`).join('')}</span>${V.tout?'':`<label class="f">Heure de Riyad et Sanaa : <span id="avh"></span><input type="range" min="0" max="1435" step="5" data-v="min" value="${V.min}"></label>`}`}
   ${V.mode=='jour'&&V.tout?'':`<label class="opt"><input type="checkbox" data-v="fil" ${V.fil?'checked':''}><span>Montrer les trajectoires<small>${V.mode=='direct'?'Depuis l’ouverture de la carte. Cliquez sur un avion pour son vol entier':'Du début du vol capté jusqu’à l’heure choisie'}</small></span></label>`}
   ${V.mode=='jour'?`<label class="opt"><input type="checkbox" data-v="sup" ${V.sup?'checked':''}><span>Trajets supposés, en pointillés<small>Avions perdus de vue puis retrouvés plus loin, reliés en ligne directe</small></span></label>`:''}
   <label class="opt"><input type="checkbox" data-v="mil" ${V.mil?'checked':''}><span>Militaires seulement<small>Selon une base publique. Beaucoup volent sans être visibles</small></span></label>
@@ -3655,8 +3669,13 @@ $('avions').onclick=e=>{const m=e.target.dataset.vm,b=e.target.dataset.vb;if(m&&
 $('avions').oninput=e=>{if(e.target.dataset.v=='min'){V.min=+e.target.value;map.closePopup();jourDraw()}};
 $('avions').onchange=e=>{const t=e.target,k=t.dataset.v;if(!k)return;if(k=='min')return vKeep();
   if(k=='on'||k=='fil'||k=='mil'||k=='sup'){V[k]=t.checked?1:0;if(k=='on'){avUI();if(!V.on)for(const a of Object.values(AVATT))map.attributionControl.removeAttribution(a);return avStart()}vKeep();return V.mode=='direct'?liveDraw():jourDraw()}
-  if(k=='cle')V.cle=t.value.trim();if(k=='jour'){if(!t.value)return;if(avS&&!avS.trajectoires.includes(t.value)){t.value=V.jour;return msg('Les trajectoires de ce jour ne sont pas disponibles. Elles sont gardées 30 jours.')}V.jour=t.value}
+  if(k=='cle')V.cle=t.value.trim();if(k=='jour')return t.value&&jourChoisi(t.value);
   avUI();avStart()};
+
+// Un jour absent : on relit d'abord la liste en ligne, car la page peut être ouverte depuis plusieurs jours
+async function jourChoisi(j){if(!avS?.trajectoires.includes(j)){avSP=null;try{await stats()}catch{}}
+  const a=avS?.trajectoires||[];if(avS&&!a.includes(j)){const z=a[a.length-1];avUI();return msg(z&&j>z?`Le trafic du ${fr(j)} n’est pas encore publié. Dernier jour disponible : ${fr(z)}.`:'Les trajectoires de ce jour ne sont pas disponibles. Elles sont gardées 30 jours.')}
+  V.jour=j;avUI();avStart()}
 
 // ── Statistiques
 const SM={n:['Avions différents','avions',0],h:['Heures de vol captées','heures',1],m:['Avions militaires','avions militaires',0]};
@@ -3823,7 +3842,7 @@ function friseSvg(W,grand){const n=fNb(),G=grand?210:parseInt(getComputedStyle($
 // ───────── Panneau
 $('filmp').innerHTML=`<div class="row"><button class="pri" id="fpl">Lire</button><button class="btn" data-pas="-1" aria-label="Jour précédent">‹</button><button class="btn" data-pas="1" aria-label="Jour suivant">›</button><b id="fj" aria-live="off"></b>
 <button class="btn" id="fc" aria-expanded="false">Choisir le contenu</button><button class="pri" id="fe">Créer le film…</button><button class="btn" id="fx">Fermer</button></div>
-<div class="row"><label>Du<input type="date" id="fdu"></label><label>Au<input type="date" id="fau"></label><button class="btn" id="fto">Toutes les dates</button><label>Vitesse<select id="fv">${VITS.map(v=>`<option value="${v}">1 jour = ${nf(v,v<.1?2:v<1&&v!=.5&&v!=.1?2:v<1?1:0)} s</option>`).join('')}</select></label><button class="btn" id="fi">Image de la frise</button><span class="mut" id="fn"></span></div>
+<div class="row"><label>Du<input type="date" id="fdu" max="${DMAX}"></label><label>Au<input type="date" id="fau" max="${DMAX}"></label><button class="btn" id="fto">Toutes les dates</button><label>Vitesse<select id="fv">${VITS.map(v=>`<option value="${v}">1 jour = ${nf(v,v<.1?2:v<1&&v!=.5&&v!=.1?2:v<1?1:0)} s</option>`).join('')}</select></label><button class="btn" id="fi">Image de la frise</button><span class="mut" id="fn"></span></div>
 <div class="fl"><span>Période</span><div class="duo"><i id="fdi"></i><input type="range" id="fra" aria-label="Début de la période"><input type="range" id="frb" aria-label="Fin de la période"></div></div>
 <div class="fl"><span>Jour affiché</span><input type="range" id="fr" min="0" step="1" aria-label="Jour affiché"></div><div id="ff"></div><div id="fq" hidden></div>`;
 const fDates=()=>[...E.liste.map(e=>e.date),...P.entities.flatMap(e=>[e.start,e.end]),...(F.ucdp?uc.ev.map(u=>u.d):[])].filter(bon).sort();
@@ -3882,7 +3901,7 @@ addEventListener('resize',()=>{if(F.on){map.invalidateSize({animate:false});fUI(
 
 // ───────── Nouvelle position d'une entité à une autre date
 $('props').addEventListener('click',v=>{if(v.target.dataset.p!='suite')return;const e=ent([...sel][0]);if(!e)return;const d=$('dlg');
-  d.innerHTML=`<form novalidate><h2>Nouvelle position</h2><p>La position actuelle est gardée. Une copie est créée à la nouvelle date : déplacez ensuite ses ronds blancs.</p><div class="row" style="justify-content:flex-start"><label class="f">Date de la position actuelle<input type="date" id="sua" value="${e.start}"></label><label class="f">Date de la nouvelle position<input type="date" id="sub"></label></div><p class="everr" role="alert"></p><div class="row"><button type="button" class="btn">Annuler</button><button class="pri">Créer la nouvelle position</button></div></form>`;
+  d.innerHTML=`<form novalidate><h2>Nouvelle position</h2><p>La position actuelle est gardée. Une copie est créée à la nouvelle date : déplacez ensuite ses ronds blancs.</p><div class="row" style="justify-content:flex-start"><label class="f">Date de la position actuelle<input type="date" max="${DMAX}" id="sua" value="${e.start}"></label><label class="f">Date de la nouvelle position<input type="date" max="${DMAX}" id="sub"></label></div><p class="everr" role="alert"></p><div class="row"><button type="button" class="btn">Annuler</button><button class="pri">Créer la nouvelle position</button></div></form>`;
   d.querySelector('.btn').onclick=()=>d.close();d.querySelector('form').onsubmit=s=>{s.preventDefault();const a=$('sua').value,b=$('sub').value,ko=t=>d.querySelector('.everr').textContent=t;
     if(!bon(a)||!bon(b))return ko('Indiquez les deux dates.');if(b<=a)return ko('La nouvelle position doit avoir une date plus récente.');
     if(e.serie&&P.entities.some(x=>x!=e&&x.serie==e.serie&&(x.start==b||x.start==a)))return ko('Une position existe déjà à l’une de ces dates.');
@@ -3965,10 +3984,10 @@ const INSA='Zones de contrôle : Stéphane Cohen, <a href="https://www.inss.org.
 pane('inss',240);
 const insJour=()=>F.on&&F.du?fJour(F.t):jourVu()||ins.j||jy(0),insVer=j=>INSSV.filter(v=>v.date<=j).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
 $('ins').innerHTML=`<label class="opt"><input type="checkbox" id="insv"><span>Zones de l’INSS sous mes calques<small>Houthis en rouge, forces pro-saoudiennes en bleu</small></span></label>
-<div class="sub" id="inso" hidden><label class="f">Jour voulu<input type="date" id="insj"></label><p class="mut" id="insn" role="status"></p><label class="f">Opacité<input type="range" id="insp" min=".2" max="1" step=".05" value="${ins.op}"></label></div>
+<div class="sub" id="inso" hidden><label class="f">Jour voulu<input type="date" id="insj" max="${DMAX}"></label><p class="mut" id="insn" role="status"></p><label class="f">Opacité<input type="range" id="insp" min=".2" max="1" step=".05" value="${ins.op}"></label></div>
 <button class="btn" id="insb">Voir la carte de l’INSS en direct</button>`;
 function insUI(){const j=insJour(),v=ins.vu?insVer(j):null,suit=F.on||!!jourVu(),p0=INSSV.map(v=>v.date).sort()[0],n=v&&Math.round((Date.parse(j)-Date.parse(v.date))/864e5);
-  $('inso').hidden=!ins.vu;$('insj').value=j;$('insj').max=jy(0);$('insj').disabled=suit;
+  $('inso').hidden=!ins.vu;$('insj').value=j;$('insj').disabled=suit;
   if(v!==ins.v){ins.l?.remove();ins.l=null;ins.v=v;if(v){ins.l=L.imageOverlay(v.image.startsWith('data:')?v.image:INSU+v.image,v.bornes,{pane:'inss',opacity:ins.op,attribution:INSA,className:'insi'}).on('error',()=>{if(ins.v==v)$('insn').textContent='L’image de la carte de l’INSS n’a pas pu être chargée. Vérifiez votre connexion.'}).addTo(map)}}
   $('insn').innerHTML=(v?`Version du <b>${fr(v.date)}</b>, la dernière gardée à cette date${n>7?`. Elle avait ${n} jours : le front a pu bouger depuis`:''}.`:`Aucune version gardée pour ce jour. La première est du ${fr(p0)}.`)+(F.on?' Le jour suit celui du film.':suit?' Le jour suit « Voir une journée ».':'');
   $('insc').hidden=!v;if(v)$('insc').innerHTML=`<i style="background:#f6b9b9"></i>Houthis <i style="background:#a9d9e8"></i>Forces pro-saoudiennes <b>Carte INSS, Stéphane Cohen, version du ${fr(v.date)}</b>`;
@@ -3976,7 +3995,7 @@ function insUI(){const j=insJour(),v=ins.vu?insVer(j):null,suit=F.on||!!jourVu()
 // Sur un fond clair, l'image teinte la carte sans la cacher ; sur un fond sombre, elle se pose simplement dessus
 const insMel=()=>{map.getPane('inss').style.mixBlendMode=['relief','plan'].includes(U.base)?'multiply':'normal'};
 $('insv').onchange=e=>{ins.vu=e.target.checked;insUI()};
-$('insj').onchange=e=>{ins.j=bon(e.target.value)&&e.target.value<=jy(0)?e.target.value:'';insUI()};
+$('insj').onchange=e=>{ins.j=bon(e.target.value)?e.target.value:'';insUI()};
 $('insb').onclick=insDirect;$('insp').oninput=e=>{ins.op=+e.target.value;ins.l?.setOpacity(ins.op)};
 $('bases').addEventListener('change',insMel);document.addEventListener('evts',insUI);insUI();
 </script>

@@ -4,7 +4,7 @@ let bad=0;const T=(l,o,x='')=>{if(!o)bad++;console.log(o?'ok ':'ECHEC',l,x)};p.o
 await p.goto(url);await p.waitForTimeout(600);const reqs=[];p.on('request',r=>reqs.push((r.postData()||'')+r.url()));
 const f=(k,v)=>p.fill(`#evdlg [data-f=${k}]`,v),ok=()=>p.click('#evdlg form>.row:last-child .pri'),err=()=>p.textContent('.everr'),last=()=>ev(()=>E.liste.at(-1)),l=(i,k)=>`#evdlg [data-i="${i}"] [data-l=${k}]`;
 await p.click('#evadd');await p.screenshot({path:'e1.png'});await ok();T('date obligatoire',/date/.test(await err()));
-await f('date','2099-01-01');await ok();T('date future refusée',/date/.test(await err()));await f('date','2026-12-24');await ok();T('lieu obligatoire',/lieu/.test(await err()));
+await f('date','2099-01-01');await ok();T('date future acceptée',/lieu/.test(await err()));await f('date','2026-12-24');await ok();T('lieu obligatoire',/lieu/.test(await err()));
 await p.fill(l(0,'nom'),'nulle part');await ok();T('lieu inconnu refusé',/lieu/.test(await err()));
 await f('titre','<img src=x onerror=alert(1)>');await p.click('[data-k=map]');T('formulaire fermé pendant le choix',!await p.isVisible('#evdlg'));await p.mouse.click(800,500);
 T('position cliquée, saisie gardée',await p.isVisible('#evdlg')&&await ev(()=>D.lieux[0].lat!=null&&D.lieux[0].position=='point'&&D.titre[0]=='<')&&await p.inputValue('#evdlg [data-f=date]')=='2026-12-24',await p.inputValue(l(0,'nom')));

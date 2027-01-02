@@ -142,13 +142,15 @@ def avions():
 
 def traite(jour, base_avions):
     minuit = int(D.datetime.combine(jour, D.time(), D.timezone.utc).timestamp() * 1000)
-    for rep in ('prod', 'staging'):
+    # Un dépôt par année. L'archive du 31 décembre paraît le 1er janvier : elle peut être rangée dans l'année suivante
+    ans = [jour.year] + [jour.year + 1] * (jour.month == 12 and jour.day == 31)
+    for rep, an in [(r, a) for r in ('prod', 'staging') for a in ans]:
         n = f'v{jour:%Y.%m.%d}-planes-readsb-{rep}-0'
-        base = f'https://github.com/adsblol/globe_history_{jour.year}/releases/download/{n}/{n}.tar'
+        base = f'https://github.com/adsblol/globe_history_{an}/releases/download/{n}/{n}.tar'
         try:
             R = {h: lis_heatmap(b, minuit) for h, b in heatmaps(base)}
         except (urllib.error.URLError, OSError, EOFError, ValueError) as e:
-            print(f'{jour} {rep} : {e}', flush=True)
+            print(f'{jour} {rep} {an} : {e}', flush=True)
             continue
         if len(R) >= 44:
             break

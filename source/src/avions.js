@@ -124,11 +124,11 @@ function avStart(){avStop();[avT,avG,avA].forEach(g=>V.on?g.addTo(map):g.remove(
   if(!V.cle)return say('Ajoutez la clé gratuite pour voir les avions en direct.');say('Chargement…');tick(++avRun)}
 const AVATT={direct:'Avions : <a href="https://flyitalyadsb.com">FlyItalyADSB</a>, CC BY-SA 4.0',jour:'Avions : <a href="https://www.adsb.lol">adsb.lol</a> et ses contributeurs, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>'};
 const avSvg=c=>`<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="${AVP}" fill="${c}"/></svg>`;
-function avUI(){const J=avS?.trajectoires||[];
+function avUI(){
   $('avions').innerHTML=`<label class="opt"><input type="checkbox" data-v="on" ${V.on?'checked':''}><span>Afficher les avions<small>Positions captées par des récepteurs bénévoles</small></span></label>`+(V.on?`<div class="sub">
   <span class="seg" role="group" aria-label="Période">${[['direct','En direct'],['jour','Jour passé']].map(([k,n])=>`<button data-vm="${k}" aria-pressed="${V.mode==k}" style="flex:1">${n}</button>`).join('')}</span>
   ${V.mode=='direct'?`<label class="f">Clé FlyItalyADSB<input type="password" data-v="cle" autocomplete="off" value="${esc(V.cle)}"></label>${V.cle?'':'<p class="mut">Elle est gratuite et prend une minute, sur <a href="https://flyitalyadsb.com/en/dati/api/" target="_blank" rel="noopener">le site de FlyItalyADSB</a>. Collez-la ici : elle reste dans ce navigateur. Ne la partagez pas.</p>'}`
-  :`<label class="f">Date<input type="date" data-v="jour" min="${J[0]||''}" max="${J[J.length-1]||''}" value="${V.jour}"></label><span class="seg" role="group" aria-label="Moment">${[[1,'Toute la journée'],[0,'À une heure']].map(([k,n])=>`<button data-vt="${k}" aria-pressed="${V.tout==k}" style="flex:1">${n}</button>`).join('')}</span>${V.tout?'':`<label class="f">Heure de Riyad et Sanaa : <span id="avh"></span><input type="range" min="0" max="1435" step="5" data-v="min" value="${V.min}"></label>`}`}
+  :`<label class="f">Date<input type="date" data-v="jour" max="${DMAX}" value="${V.jour}"></label><span class="seg" role="group" aria-label="Moment">${[[1,'Toute la journée'],[0,'À une heure']].map(([k,n])=>`<button data-vt="${k}" aria-pressed="${V.tout==k}" style="flex:1">${n}</button>`).join('')}</span>${V.tout?'':`<label class="f">Heure de Riyad et Sanaa : <span id="avh"></span><input type="range" min="0" max="1435" step="5" data-v="min" value="${V.min}"></label>`}`}
   ${V.mode=='jour'&&V.tout?'':`<label class="opt"><input type="checkbox" data-v="fil" ${V.fil?'checked':''}><span>Montrer les trajectoires<small>${V.mode=='direct'?'Depuis l’ouverture de la carte. Cliquez sur un avion pour son vol entier':'Du début du vol capté jusqu’à l’heure choisie'}</small></span></label>`}
   ${V.mode=='jour'?`<label class="opt"><input type="checkbox" data-v="sup" ${V.sup?'checked':''}><span>Trajets supposés, en pointillés<small>Avions perdus de vue puis retrouvés plus loin, reliés en ligne directe</small></span></label>`:''}
   <label class="opt"><input type="checkbox" data-v="mil" ${V.mil?'checked':''}><span>Militaires seulement<small>Selon une base publique. Beaucoup volent sans être visibles</small></span></label>
@@ -142,8 +142,13 @@ $('avions').onclick=e=>{const m=e.target.dataset.vm,b=e.target.dataset.vb;if(m&&
 $('avions').oninput=e=>{if(e.target.dataset.v=='min'){V.min=+e.target.value;map.closePopup();jourDraw()}};
 $('avions').onchange=e=>{const t=e.target,k=t.dataset.v;if(!k)return;if(k=='min')return vKeep();
   if(k=='on'||k=='fil'||k=='mil'||k=='sup'){V[k]=t.checked?1:0;if(k=='on'){avUI();if(!V.on)for(const a of Object.values(AVATT))map.attributionControl.removeAttribution(a);return avStart()}vKeep();return V.mode=='direct'?liveDraw():jourDraw()}
-  if(k=='cle')V.cle=t.value.trim();if(k=='jour'){if(!t.value)return;if(avS&&!avS.trajectoires.includes(t.value)){t.value=V.jour;return msg('Les trajectoires de ce jour ne sont pas disponibles. Elles sont gardées 30 jours.')}V.jour=t.value}
+  if(k=='cle')V.cle=t.value.trim();if(k=='jour')return t.value&&jourChoisi(t.value);
   avUI();avStart()};
+
+// Un jour absent : on relit d'abord la liste en ligne, car la page peut être ouverte depuis plusieurs jours
+async function jourChoisi(j){if(!avS?.trajectoires.includes(j)){avSP=null;try{await stats()}catch{}}
+  const a=avS?.trajectoires||[];if(avS&&!a.includes(j)){const z=a[a.length-1];avUI();return msg(z&&j>z?`Le trafic du ${fr(j)} n’est pas encore publié. Dernier jour disponible : ${fr(z)}.`:'Les trajectoires de ce jour ne sont pas disponibles. Elles sont gardées 30 jours.')}
+  V.jour=j;avUI();avStart()}
 
 // ── Statistiques
 const SM={n:['Avions différents','avions',0],h:['Heures de vol captées','heures',1],m:['Avions militaires','avions militaires',0]};
