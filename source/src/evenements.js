@@ -57,7 +57,7 @@ function dropEv(id){const e=E.liste.find(x=>x.id==id);if(!e)return;E.liste=E.lis
 const typeOpts=(v,fam)=>Object.entries(FAM).map(([f,[n]])=>`<optgroup label="${n}">${fam?`<option value="f:${f}" ${v=='f:'+f?'selected':''}>Tout : ${n.toLowerCase()}</option>`:''}${Object.entries(EVT).filter(t=>t[1][1]==f).map(([k,t])=>`<option value="${k}" ${v==k?'selected':''}>${t[0]}</option>`).join('')}</optgroup>`).join('');
 $('evts').innerHTML=`<button class="pri" id="evadd">Ajouter un événement</button>
 <label class="opt"><input type="checkbox" id="evvu" checked><span>Afficher sur la carte</span></label>
-<div class="row"><label class="f">Du<input type="date" id="evdu"></label><label class="f">Au<input type="date" id="evau"></label></div>
+<div class="row"><label class="f">Du<input type="date" id="evdu" max="${DMAX}"></label><label class="f">Au<input type="date" id="evau" max="${DMAX}"></label></div>
 <label class="f">Type<select id="evty"><option value="">Tous les types</option>${typeOpts('',1)}</select></label>
 <p id="evnb" role="status"></p><ul id="evls"></ul><p class="mut" id="evsv"></p>
 <div class="row"><button class="btn" id="evex">Sauvegarder la base</button><button class="btn" id="evim">Charger une base</button></div>
@@ -86,7 +86,7 @@ function formEv(){const d=D,more=$('evdlg').querySelector('details')?.open||d.au
   $('evdlg').innerHTML=`<form novalidate><h2>${d.id?'Modifier l’événement':'Ajouter un événement'}</h2>
   <label class="f">Que s’est-il passé ?<select data-f="type">${typeOpts(d.type)}</select></label>
   <label class="f">Titre (facultatif)<input data-f="titre" maxlength="300" value="${esc(d.titre)}" autocomplete="off"></label>
-  <div class="row"><label class="f">Date<input type="date" data-f="date" max="${ago(-1)}" value="${d.date}"></label><label class="f">Heure du Yémen (facultatif)<input type="time" data-f="heure" value="${d.heure}"></label></div>
+  <div class="row"><label class="f">Date<input type="date" data-f="date" max="${DMAX}" value="${d.date}"></label><label class="f">Heure du Yémen (facultatif)<input type="time" data-f="heure" value="${d.heure}"></label></div>
   <h3>Où ?</h3>${d.lieux.map((l,i)=>`<fieldset data-i="${i}"><label class="f">Localité ou coordonnées<input data-l="nom" list="evcity" maxlength="200" value="${esc(l.nom)}" autocomplete="off"></label>
   <div class="row"><button type="button" class="btn" data-k="map">Montrer sur la carte</button><button type="button" class="btn" data-k="gps">Ma position</button>${d.lieux.length>1?'<button type="button" class="btn bad" data-k="rml">Retirer ce lieu</button>':''}</div>
   <p class="mut" data-pos>${posTxt(l)}</p><label class="f">Nombre d’attaques à cet endroit (0 si ce n’en est pas une)<input type="number" min="0" max="9999" step="1" data-l="attaques" value="${l.attaques??''}"></label></fieldset>`).join('')}
@@ -134,7 +134,7 @@ function gpsEv(i,b){const d=D;if(!navigator.geolocation)return evErr('Ce navigat
   const fin=()=>{if(D===d&&$('evdlg').open)refocus()};
   navigator.geolocation.getCurrentPosition(p=>{if(D!==d||!d.lieux[i])return;setPlace(i,[p.coords.latitude,p.coords.longitude]);fin()},()=>{fin();if(D===d&&$('evdlg').open)evErr('Position non disponible ou refusée. Montrez l’endroit sur la carte.')},{enableHighAccuracy:true,timeout:15000})}
 $('evdlg').onsubmit=e=>{e.preventDefault();const d=D;
-  if(!d.date||d.date>ago(-1)){$('evdlg').querySelector('[data-f=date]').focus();return evErr('Indiquez la date de l’événement, au plus tard aujourd’hui.')}
+  if(!d.date){$('evdlg').querySelector('[data-f=date]').focus();return evErr('Indiquez la date de l’événement.')}
   const k=d.lieux.findIndex(l=>l.lat==null);if(k>=0){$('evdlg').querySelector(`fieldset[data-i="${k}"] [data-l=nom]`).focus();return evErr('Ce lieu n’est pas reconnu. Choisissez une localité proposée, ou montrez l’endroit sur la carte.')}
   if(d.lieux.some(l=>!(l.attaques>=0)))return evErr('Indiquez un nombre d’attaques, ou 0.');
   if(d.lieux.some(l=>l.min!=null&&!(l.min<=l.attaques)||l.max!=null&&!(l.max>=l.attaques)))return evErr('Le nombre d’attaques doit être compris entre le minimum et le maximum.');
