@@ -23,7 +23,7 @@ await p.click('#bul [data-ec]');T('écarter le reste',await ev(j=>veReste(j).len
 await p.click('#bul [data-p="-1"]');T('jour précédent',/Autre jour/.test(await t())&&/Aucun titre relevé/.test(await t())&&await p.inputValue('#evdu')==J(4));
 await ev(j=>voirJour(j),J(41));T('avant la veille',/La veille a commencé/.test(await t()));
 await ev(j=>voirJour(j),J(40));await p.waitForTimeout(300);T('jour de plus de 31 jours toujours lisible',/6 titres/.test(await t()));
-await ev(j=>voirJour(j),J(0));T('journée en cours',/Journée en cours/.test(await t())&&await p.isDisabled('#bul [data-p="1"]'));
+await ev(j=>voirJour(j),J(0));T('journée en cours',/Journée en cours/.test(await t()));await p.click('#bul [data-p="1"]');T('jour à venir',/à venir/.test(await t())&&await p.inputValue('#evdu')==J(-1));
 await ev(j=>voirJour(j),J(3));await p.click('#bul article [data-ev]');T('événement montré sur la carte',!await p.isVisible('#bul')&&/Tir/.test(await p.textContent('.leaflet-popup')));
 await p.click('#jrb');await p.click('#bul section [data-g]');T('trier un lieu',await p.locator('.vel li').count()==6);
 await p.locator('.vel li input').nth(0).check();await p.click('.vel [data-ok]');await p.click('#evdlg form>.row:last-child .pri');await p.waitForTimeout(200);T('titre validé : événement, plus à trier',await ev(j=>veReste(j).length==17&&E.liste.filter(e=>e.date==j).length==3,J(3)));

@@ -196,13 +196,15 @@ def ucdp(p):
     an = max(int(a) for _, a in noms); noms = sorted(n for n, a in noms if int(a) == an)
     ancien = json.load(open(p, encoding='utf8')) if os.path.exists(p) else {}
     if ancien.get('versions') == noms: return len(ancien['ev'])
-    ev = {}
+    # La page UCDP ne propose que l'année en cours : les événements des années précédentes sont gardés
+    ev, neufs = {e['id']: e for e in ancien.get('ev', []) if e['d'] < f'20{an}'}, 0
     for n in noms:
         for x in csv.DictReader(io.StringIO(lire(base + 'candidateged/' + n, 120).decode('utf-8-sig'))):
             if x['country'] not in ('Yemen (North Yemen)', 'Yemen', 'Saudi Arabia'): continue
+            neufs += 1
             ev[x['id']] = dict(id=x['id'], d=x['date_start'][:10], f=x['date_end'][:10], l=x['where_coordinates'][:80], la=round(float(x['latitude']), 4), lo=round(float(x['longitude']), 4),
                                p=int(x['where_prec']), a=x['side_a'][:90], b=x['side_b'][:90], m=int(x['best']), mi=int(x['low']), ma=int(x['high']), s=x['source_office'][:80], t=x['source_headline'][:260])
-    if not ev: raise ValueError('aucun événement UCDP pour la région')
+    if not neufs: raise ValueError('aucun événement UCDP pour la région')
     ecrit(p, dict(versions=noms, ev=sorted(ev.values(), key=lambda e: e['d'])))
     return len(ev)
 
