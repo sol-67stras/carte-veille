@@ -12,7 +12,7 @@
 
 **Non branchés :** UKMTO refuse la lecture automatique. Le `robots.txt` de ReliefWeb exclut ses flux RSS des robots : passer par son API, qui demande un nom d'application approuvé.
 
-**Ce qui est gardé :** titre, lien, site et date. Jamais le texte des articles. Ne pas ajouter de données d'ACLED ou de l'INSS sans leur accord.
+**Ce qui est gardé :** titre, lien, site et date. Jamais le texte des articles. Ne pas ajouter de données d'ACLED ou de l'INSS sans leur accord. L'INSS autorise l'affichage de sa carte avec mention (accord écrit du 31/12/2026), mais ne partage pas ses données : montrer sa carte ou ses images, sans en extraire les tracés (voir `inss/LISEZMOI.md`).
 
 | Champ | Contenu |
 |---|---|
